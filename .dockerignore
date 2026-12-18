@@ -1,0 +1,10 @@
+**
+!server/
+!server/*.go
+!server/go.mod
+!server/go.sum
+!checks/
+!checks/*.cjs
+!infra/
+!infra/entrypoint
+!infra/netem

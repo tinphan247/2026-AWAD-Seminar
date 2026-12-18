@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+umask 077
+certdir=/tmp/d3-tls
+mkdir -p "$certdir"
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 10 \
+    -subj '/CN=D3 local benchmark' -addext 'subjectAltName=IP:127.0.0.1' \
+    -keyout "$certdir/key.pem" -out "$certdir/cert.pem" 2>/dev/null
+# Scope Chromium's test trust exception to this ephemeral key.
+openssl x509 -in "$certdir/cert.pem" -pubkey -noout > "$certdir/public.pem"
+openssl pkey -pubin -in "$certdir/public.pem" -outform der -out "$certdir/public.der"
+openssl dgst -sha256 -binary "$certdir/public.der" | openssl base64 -A > "$certdir/spki"
+openssl x509 -in "$certdir/cert.pem" -outform der -out "$certdir/cert.der"
+exec "$@"

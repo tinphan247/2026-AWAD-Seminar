@@ -1,0 +1,31 @@
+#!/bin/sh
+set -eu
+
+# Only run inside the dedicated benchmark container.
+dev=lo
+clear() {
+    if tc qdisc show dev "$dev" | grep -q 'qdisc prio 1: root'; then
+        tc qdisc del dev "$dev" root
+    fi
+}
+
+case "${1:-}" in
+    off) clear ;;
+    delay|loss)
+        clear
+        loss=0%
+        [ "$1" = delay ] || loss=2%
+        tc qdisc add dev "$dev" root handle 1: prio bands 3 priomap 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+        trap clear EXIT
+        tc qdisc add dev "$dev" parent 1:2 handle 20: netem delay 100ms loss random "$loss"
+        for protocol in tcp udp; do
+            tc filter add dev "$dev" parent 1: protocol ip flower ip_proto "$protocol" dst_ip 127.0.0.1 dst_port 4443 classid 1:2
+        done
+        trap - EXIT
+        ;;
+    status)
+        tc -s qdisc show dev "$dev"
+        tc -s filter show dev "$dev" parent 1:
+        ;;
+    *) echo "usage: d3-netem off|delay|loss|status" >&2; exit 2 ;;
+esac
