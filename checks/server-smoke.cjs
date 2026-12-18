@@ -22,16 +22,24 @@ function networkSnapshot(dir, stage, mode) {
 }
 
 async function probe({ protocol, count, certHash }) {
+    const clock = new WebSocket('wss://127.0.0.1:8443/clock-stream');
+    await new Promise((resolve, reject) => {
+        clock.onopen = resolve;
+        clock.onerror = () => reject(Error('Control clock failed to open'));
+    });
     async function calibrate() {
         const samples = [];
         for (let i = 0; i < 20; i++) {
+            const response = new Promise(resolve => { clock.onmessage = resolve; });
             const c0 = performance.now();
-            const { s1, s2 } = await (await fetch('/clock', { cache: 'no-store' })).json();
+            clock.send('t');
+            const message = await response;
             const c3 = performance.now();
+            const { s1, s2 } = JSON.parse(message.data);
             samples.push({ c0, s1, s2, c3, r: c3 - c0 - (s2 - s1), offset: (s1 - c0 + s2 - c3) / 2 });
         }
         const best = samples.filter(s => s.r >= 0).sort((a, b) => a.r - b.r)[0];
-        if (!best || best.r > 4) throw Error('Clock calibration exceeded 4 ms');
+        if (!best || best.r > 4) throw Error('Clock calibration failed: ' + JSON.stringify(samples));
         return { best, samples };
     }
     const before = await calibrate();
@@ -77,6 +85,7 @@ async function probe({ protocol, count, certHash }) {
     connection.close();
     await Promise.all(pending);
     const after = await calibrate();
+    clock.close();
     if (Math.abs(before.best.offset - after.best.offset) > 2) throw Error('Clock drift exceeded 2 ms');
     return { client, open, ready, cutoff, before, after };
 }
@@ -151,4 +160,8 @@ async function main() {
     }
 }
 
-main().catch(error => { console.error(error); process.exitCode = 1; });
+main().then(() => write(path.join(root, 'status.json'), { status: 'passed' })).catch(error => {
+    write(path.join(root, 'status.json'), { status: 'failed', error: error.message });
+    console.error(error);
+    process.exitCode = 1;
+});

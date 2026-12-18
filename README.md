@@ -55,7 +55,7 @@ Pilot tạo một thư mục mới `results/server-pilot-*/`. Với mỗi giao t
 
 ### Giao diện tích hợp cho client và bộ tổng hợp
 
-- Trong service `measure`, tạo thư mục mới cho từng lượt rồi chạy `d3-server <thư-mục-lượt>`. Chờ trang `https://127.0.0.1:8443/` sẵn sàng. Server dùng một gốc đồng hồ đơn điệu trong suốt lượt, trả `{s1,s2}` theo ms tại `GET /clock`.
+- Trong service `measure`, tạo thư mục mới cho từng lượt rồi chạy `d3-server <thư-mục-lượt>`. Chờ trang `https://127.0.0.1:8443/` sẵn sàng. Mở một WebSocket điều khiển tại `wss://127.0.0.1:8443/clock-stream`. Gửi `t` để nhận `{s1,s2}` theo ms trên đồng hồ đơn điệu của server. Ghi thời gian client trước khi gửi và ngay khi nhận, trước khi giải mã JSON. Dùng cùng kết nối điều khiển cho hai đợt hiệu chỉnh của lượt.
 - Mở Chromium với SPKI đọc từ `/tmp/d3-tls/spki`. Dùng `wss://127.0.0.1:4443/ws` hoặc `https://127.0.0.1:4443/wt` từ trang điều khiển. WT nhận `serverCertificateHashes` là SHA-256 của `/tmp/d3-tls/cert.der`. Khóa TLS sinh riêng trong mỗi container.
 - Điều phối mạng bằng `d3-netem off`, `delay` hoặc `loss` trước khi mở kết nối. Lưu `d3-netem status` trước và sau lượt. Chốt nhận và hiệu chỉnh đồng hồ xong, đóng client, gửi SIGTERM đến server và chờ tiến trình thoát thành công trước khi đọc `server.jsonl`.
 - Mỗi dòng log gồm `id`, `recv_ms`, `bytes`, `valid`, `protocol`, và `stream_id` đối với WT. Dòng lỗi có thêm trường `error`. Bộ tổng hợp ghép theo ID và chọn timestamp sớm nhất trong các lần nhận hợp lệ. Server từ chối dùng lại đường dẫn đã có `server.jsonl`.

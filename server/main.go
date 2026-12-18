@@ -60,6 +60,29 @@ func serve(dir string) error {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]float64{"s1": s1, "s2": r.now()})
 	})
+	control.HandleFunc("/clock-stream", track(func(w http.ResponseWriter, req *http.Request) {
+		if req.Header.Get("Origin") != origin {
+			http.Error(w, "unexpected origin", 403)
+			return
+		}
+		conn, err := websocket.Accept(w, req, nil)
+		if err != nil {
+			return
+		}
+		defer conn.CloseNow()
+		conn.SetReadLimit(8)
+		for {
+			_, _, err := conn.Read(ctx)
+			s1 := r.now()
+			if err != nil {
+				return
+			}
+			body, err := json.Marshal(map[string]float64{"s1": s1, "s2": r.now()})
+			if err != nil || conn.Write(ctx, websocket.MessageText, body) != nil {
+				return
+			}
+		}
+	}))
 	tlsConfig := &tls.Config{MinVersion: tls.VersionTLS13}
 	tcp := http.NewServeMux()
 	tcp.HandleFunc("/ws", track(func(w http.ResponseWriter, req *http.Request) {
