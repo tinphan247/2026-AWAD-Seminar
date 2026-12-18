@@ -8,7 +8,7 @@
 
 | Thành viên | Phần chịu trách nhiệm | Đầu ra bàn giao | Người kiểm tra |
 |---|---|---|---|
-| A · 23120372 | Môi trường, server, mạng, TLS | Compose, server WS/WT, kiểm tra netem, log nhận và phiên bản | B đối chiếu ID và thời điểm nhận |
+| Tín (A) · 23120372 | Môi trường, server, mạng, TLS | Compose, server WS/WT, kiểm tra netem, log nhận và phiên bản | B đối chiếu ID và thời điểm nhận |
 | B · 23120398 | Chromium, tải gửi, đồng hồ, lệnh chạy | Client, bộ điều phối 6 cặp, log gửi, mẫu đồng hồ, README chạy thử | C chạy từ clone sạch |
 | C · 23120399 | Phân tích, kiểm chứng và điều phối nộp | Bộ tổng hợp, bảng kết quả, báo cáo, slide, demo nếu đủ thời gian, kiểm tra ZIP | A tính tay từ log, B đối chiếu slide |
 
