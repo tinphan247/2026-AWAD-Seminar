@@ -1,0 +1,10 @@
+=== BEFORE ===
+qdisc prio 1: root refcnt 2 bands 3 priomap 1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1
+ Sent 10000 bytes 100 pkt (dropped 0, overlimits 0 requeues 0)
+qdisc netem 10: parent 1:1 limit 1000 delay 100ms loss 2%
+ Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0)
+=== AFTER ===
+qdisc prio 1: root refcnt 2 bands 3 priomap 1 2 2 2 1 2 0 0 1 1 1 1 1 1 1 1
+ Sent 157000 bytes 1150 pkt (dropped 21, overlimits 0 requeues 0)
+qdisc netem 10: parent 1:1 limit 1000 delay 100ms loss 2%
+ Sent 147000 bytes 1050 pkt (dropped 21, overlimits 0 requeues 0)
