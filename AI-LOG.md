@@ -10,6 +10,12 @@
 ### [2026-12-19] · C (`23120399`) · Schema log, Fixture 1.000 ID, Bộ phân tích (`analyzer/`) và Unit Test
 
 - **Công cụ:** Antigravity (Gemini)
+- **Prompt của người dùng:**
+  - `"https://github.com/tinphan247/2026-AWAD-Seminar.git vào repo đọc spec và plan cần làm cho seminar này"`
+  - `"phần của 23120399 (Tùng) cần làm gì"`
+  - `"tiếp tục làm schema log + fixture 1.000 ID + bộ phân tích (analyzer) và unit test luôn"`
+  - `"bạn đã chạy kiểm tra chưa"` → `"commit lên một nhánh mới"` → `"ok tạo PR cho tôi"`
+  - `"đã đính kèm file rubric của seminar, bạn bổ sung phần có thể làm ngay đi"`
 - **Việc đã giao:**
   1. Đọc `SPEC.md` và `PLAN.md`, chốt quy ước schema log dùng chung (`docs/LOG_SCHEMA.md`) cho A (Go server) và B (Playwright client).
   2. Tạo bộ sinh fixture 1.000 ID (`fixtures/generate_fixture.mjs` → `fixtures/spec-example-1000/`) khớp ví dụ mục 5 `SPEC.md` (950 kịp hạn, 40 muộn, 10 chưa nhận → 4% / 1% / 5%, p95 là phần tử thứ 941/990).
@@ -30,6 +36,7 @@
 <!--
 ### [YYYY-MM-DD] · A/B (`MSSV`) · <Phần việc>
 - **Công cụ:** <Tên công cụ / model>
+- **Prompt của người dùng:** "<Prompt chính đã gửi cho AI>"
 - **Việc đã giao:** <Mô tả ngắn>
 - **Trạng thái:** Kept / Changed / Rejected
 - **Chi tiết chỉnh sửa / bác bỏ (nếu có):** <AI sai ở đâu, phát hiện bằng cách nào, đã sửa ra sao>
