@@ -10,7 +10,7 @@ Máy pilot dùng Intel Core i5-1145G7 (4 nhân, 8 luồng) với 16 GiB RAM danh
 
 Một container chạy Chromium và server Go. Cổng 4443 dùng TCP cho WSS/HTTP/1.1 và UDP cho WebTransport/HTTP/3. Cả hai dùng cùng chứng chỉ ECDSA sinh tại chỗ, TLS 1.3, cùng payload và cùng hàm ghi thời gian nhận. Go 1.24.6 chạy với các phiên bản thư viện đã khóa. Chromium dùng bản đi kèm Playwright 1.54.2. [Khóa dependency của server](server/go.mod) · [Image dùng để build](Dockerfile) · [Playwright 1.54.2](https://github.com/microsoft/playwright/releases/tag/v1.54.2)
 
-Mỗi lượt WS dùng một kết nối với nén tắt. Mỗi lượt WT dùng một session và đọc đồng thời các stream đơn hướng. Server ghi nhận khi đọc đủ 100 byte, trước kiểm nội dung và trước khi chờ FIN. Thời gian mở chạy từ constructor đến sự kiện `open` hoặc khi `ready` hoàn tất. Nguồn đối chiếu ngày 18/12/2026 gồm [WebTransport Go v0.9.0](https://github.com/quic-go/webtransport-go/blob/v0.9.0/server.go), [WHATWG WebSockets](https://websockets.spec.whatwg.org/) và [W3C WebTransport](https://www.w3.org/TR/webtransport/).
+Mỗi lượt WS dùng một kết nối với nén tắt. Mỗi lượt WT dùng một session, đọc đồng thời các stream đơn hướng và cấu hình giới hạn nhận 1.024 stream để chứa tải và các stream điều khiển. Server ghi nhận khi đọc đủ 100 byte, trước kiểm nội dung và trước khi chờ FIN. Thời gian mở chạy từ constructor đến sự kiện `open` hoặc khi `ready` hoàn tất. Nguồn đối chiếu ngày 18/12/2026 gồm [WebTransport Go v0.9.0](https://github.com/quic-go/webtransport-go/blob/v0.9.0/server.go), [quic-go v0.53.0](https://github.com/quic-go/quic-go/blob/v0.53.0/interface.go), [WHATWG WebSockets](https://websockets.spec.whatwg.org/) và [W3C WebTransport](https://www.w3.org/TR/webtransport/).
 
 ## Mạng, đồng hồ và giới hạn
 

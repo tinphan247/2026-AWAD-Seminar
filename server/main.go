@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+	"github.com/quic-go/quic-go"
 	"github.com/quic-go/quic-go/http3"
 	wt "github.com/quic-go/webtransport-go"
 )
@@ -107,7 +108,16 @@ func serve(dir string) error {
 		}
 	}))
 	udp := http.NewServeMux()
-	transport := &wt.Server{H3: http3.Server{Addr: "127.0.0.1:4443", Handler: udp, TLSConfig: tlsConfig.Clone()}, CheckOrigin: func(req *http.Request) bool { return req.Header.Get("Origin") == origin }}
+	transport := &wt.Server{
+		H3: http3.Server{
+			Addr:      "127.0.0.1:4443",
+			Handler:   udp,
+			TLSConfig: tlsConfig.Clone(),
+			// Allow one uni stream per message plus the HTTP/3 control streams.
+			QUICConfig: &quic.Config{MaxIncomingUniStreams: 1024},
+		},
+		CheckOrigin: func(req *http.Request) bool { return req.Header.Get("Origin") == origin },
+	}
 	udp.HandleFunc("/wt", track(func(w http.ResponseWriter, req *http.Request) {
 		session, err := transport.Upgrade(w, req)
 		if err != nil {
