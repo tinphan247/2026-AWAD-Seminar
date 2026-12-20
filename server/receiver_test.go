@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"encoding/binary"
+	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 )
@@ -31,8 +33,12 @@ func TestReceiptValidation(t *testing.T) {
 			r := receiver{start: time.Now()}
 			r.read(bytes.NewReader(test.data), "ws", nil, test.binary)
 			row := r.rows[0]
-			if row.Valid != test.valid || row.Bytes != len(test.data) || (row.Error == "") != test.valid {
+			if row.Valid != test.valid || row.Bytes != len(test.data) || (row.Error == nil) != test.valid {
 				t.Fatalf("unexpected receipt %+v", row)
+			}
+			line, err := json.Marshal(row)
+			if err != nil || !strings.Contains(string(line), `"stream_id":null`) {
+				t.Fatalf("unexpected WS schema: %s, %v", line, err)
 			}
 		})
 	}

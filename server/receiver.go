@@ -17,9 +17,9 @@ type receipt struct {
 	RecvMS   float64 `json:"recv_ms"`
 	Bytes    int     `json:"bytes"`
 	Valid    bool    `json:"valid"`
-	Error    string  `json:"error,omitempty"`
+	Error    *string `json:"error"`
 	Protocol string  `json:"protocol"`
-	StreamID *int64  `json:"stream_id,omitempty"`
+	StreamID *int64  `json:"stream_id"`
 }
 
 type receiver struct {
@@ -35,35 +35,44 @@ func (r *receiver) read(src io.Reader, protocol string, streamID *int64, binaryF
 	var buf [payloadSize]byte
 	n, err := io.ReadFull(src, buf[:])
 	row := receipt{Bytes: n, RecvMS: r.now(), Protocol: protocol, StreamID: streamID}
+	var code string
 	if n >= 4 {
 		id := binary.BigEndian.Uint32(buf[:4])
 		row.ID = &id
 	}
 	switch {
+	case errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, io.EOF):
+		code = "wrong_size"
+		if n < 4 {
+			code = "short_header"
+		}
 	case err != nil:
-		row.Error = "incomplete payload: " + err.Error()
+		code = "read_error"
 	case !binaryFrame:
-		row.Error = "expected binary message"
+		code = "unexpected_message_type"
 	default:
 		extra, err := io.Copy(io.Discard, src)
 		row.Bytes += int(extra)
 		switch {
 		case err != nil:
-			row.Error = err.Error()
+			code = "read_error"
 		case extra > 0:
-			row.Error = "oversized payload"
+			code = "extra_bytes"
 		case *row.ID >= 1000:
-			row.Error = "unknown id"
+			code = "unknown_id"
 		default:
 			row.Valid = true
 			for j, b := range buf[4:] {
 				if b != byte(*row.ID+uint32(j)) {
 					row.Valid = false
-					row.Error = "payload mismatch"
+					code = "bad_payload"
 					break
 				}
 			}
 		}
+	}
+	if code != "" {
+		row.Error = &code
 	}
 	r.mu.Lock()
 	r.rows = append(r.rows, row)
