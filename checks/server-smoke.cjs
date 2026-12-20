@@ -43,12 +43,15 @@ async function probe({ protocol, count, certHash }) {
         return { best, samples };
     }
     const before = await calibrate();
+    const workload = new Uint8Array(count * 100);
     const payloads = Array.from({ length: count }, (_, id) => {
-        const bytes = new Uint8Array(100);
-        new DataView(bytes.buffer).setUint32(0, id);
+        const bytes = workload.subarray(id * 100, (id + 1) * 100);
+        new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).setUint32(0, id);
         for (let j = 0; j < 96; j++) bytes[4 + j] = id + j;
         return bytes;
     });
+    const digest = await crypto.subtle.digest('SHA-256', workload);
+    const payloadHash = [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, '0')).join('');
     const open = performance.now();
     let connection;
     if (protocol === 'ws') {
@@ -87,7 +90,7 @@ async function probe({ protocol, count, certHash }) {
     const after = await calibrate();
     clock.close();
     if (Math.abs(before.best.offset - after.best.offset) > 2) throw Error('Clock drift exceeded 2 ms');
-    return { client, open, ready, cutoff, before, after };
+    return { client, open, ready, cutoff, before, after, payloadHash };
 }
 
 async function run(mode, protocol) {
@@ -130,8 +133,10 @@ async function run(mode, protocol) {
     const offset = (sample.before.best.offset + sample.after.best.offset) / 2;
     const latencies = rows.map(r => r.recv_ms - sample.client[r.id].send_ms - offset).sort((a,b) => a-b);
     const median = (latencies[(count-1)>>1] + latencies[count>>1]) / 2;
+    const schedule = sample.client.map(r => r.send_ms - r.due_ms).sort((a, b) => a - b);
     const result = { kind: 'pilot', protocol, mode, count, median_ms: median, setup_ms: sample.ready-sample.open,
-        cutoff_server_ms: sample.cutoff + offset, offset_ms: offset };
+        cutoff_server_ms: sample.cutoff + offset, offset_ms: offset, payload_sha256: sample.payloadHash,
+        schedule_lag_p95_ms: schedule[Math.ceil(0.95 * count) - 1] };
     write(path.join(dir, 'run.json'), result);
     console.log(JSON.stringify(result));
     return median;
