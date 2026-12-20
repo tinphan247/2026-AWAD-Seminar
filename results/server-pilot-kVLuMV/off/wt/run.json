@@ -1,0 +1,10 @@
+{
+  "kind": "pilot",
+  "protocol": "wt",
+  "mode": "off",
+  "count": 100,
+  "median_ms": 13.540585000001442,
+  "setup_ms": 34.40000000000873,
+  "cutoff_server_ms": 7083.947673499993,
+  "offset_ms": 794.7476734999957
+}

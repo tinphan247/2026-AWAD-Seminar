@@ -27,7 +27,7 @@ Một ứng dụng gửi cập nhật độc lập 100 lần/giây. Server có t
 | Mốc sẵn sàng | Callback `open` | Khi `session.ready` hoàn tất thành công |
 | Server | Đọc từng binary message | Nhận stream liên tục, đọc từng stream đồng thời để một stream chậm không chặn vòng accept |
 
-**Giữ cố định** cùng máy, Chromium và chế độ headless, một trang gửi, một tiến trình server dùng chung hàm ghi nhận, chứng chỉ, TLS 1.3, tập byte, lịch gửi, chiều mạng, cách ghi thời gian và thời hạn chờ. Chạy từng cấu hình lần lượt. Kiểm tra giao thức thực tế trong log server.
+**Giữ cố định** cùng máy, Chromium và chế độ headless, một trang gửi, cùng binary server có hàm ghi nhận dùng chung, chứng chỉ, TLS 1.3, tập byte, lịch gửi, chiều mạng, cách ghi thời gian và thời hạn chờ. Chạy từng cấu hình lần lượt. Mỗi lượt dùng một tiến trình server mới để có log và gốc đồng hồ riêng. Khởi động server trước mốc bắt đầu đo setup. Kiểm tra giao thức thực tế trong log server.
 
 **Tải gửi** gồm 1.000 buffer tạo sẵn, ID từ 0 đến 999. Mỗi buffer đúng 100 byte gồm 4 byte ID unsigned big-endian và 96 byte còn lại có giá trị `(id + j) mod 256` với `j = 0..95`. Timestamps và mã lượt nằm ở log riêng. Ghi SHA-256 của 1.000 buffer nối theo ID để kiểm tra hai bên dùng cùng dữ liệu. Kích thước này tính ở tầng ứng dụng.
 
