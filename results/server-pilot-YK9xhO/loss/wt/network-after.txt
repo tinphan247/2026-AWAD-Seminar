@@ -1,0 +1,20 @@
+qdisc prio 1: root refcnt 2 bands 3 priomap 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+ Sent 519316 bytes 4125 pkt (dropped 44, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+qdisc netem 20: parent 1:2 limit 1000 delay 100ms loss 2%
+ Sent 353096 bytes 2316 pkt (dropped 44, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+filter protocol ip pref 49151 flower chain 0 
+filter protocol ip pref 49151 flower chain 0 handle 0x1 classid 1:2 
+  eth_type ipv4
+  ip_proto udp
+  dst_ip 127.0.0.1
+  dst_port 4443
+  not_in_hw
+filter protocol ip pref 49152 flower chain 0 
+filter protocol ip pref 49152 flower chain 0 handle 0x1 classid 1:2 
+  eth_type ipv4
+  ip_proto tcp
+  dst_ip 127.0.0.1
+  dst_port 4443
+  not_in_hw
