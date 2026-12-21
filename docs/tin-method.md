@@ -30,3 +30,30 @@ Chromium 139.0.7258.5, Node 22.18.0 và iproute2 6.1.0 trong phiên `server-pilo
 | WebTransport | 2,19 | 102,54 | 100,34 | 1.000/1.000 | 3.000 / 71 |
 
 Hai lượt có loss ghi cùng SHA-256 `815c03e291fa34415703bcc73d9e2c790032e2887c6b43617c13ea4b6f58fecf` và p95 trễ lịch gửi 4,2 ms. Server ghi 1.000 stream ID riêng biệt cho 1.000 thông điệp WT. Bảng lấy từ log `run.json`, `server.jsonl` và hiệu hai snapshot `network-before.txt` / `network-after.txt`. [Log WebSocket](../results/server-pilot-UYd5b0/loss/ws/) · [Log WebTransport](../results/server-pilot-UYd5b0/loss/wt/)
+
+## Kiểm tra vòng đời trước loạt đo chính
+
+Đã chạy trên Docker Desktop ngày 21/12/2026. Khi bật profile mất gói, HTTPS cổng điều khiển 8443 trả mẫu đồng hồ sau khi server sẵn sàng. Gửi SIGTERM làm server thoát với mã 0 và để lại `server.jsonl`. Gọi server lần hai với cùng đường dẫn trả lỗi `file exists`. Sau `d3-netem off`, `tc qdisc show dev lo` không còn nhánh netem. Pilot ở trên kiểm tra riêng việc ghi đủ payload vào log trong lượt thực gửi.
+
+Lệnh dưới đây kiểm tra lại vòng đời bằng image đã build và container tạm. Chạy từ thư mục gốc bằng shell Bash hoặc Git Bash.
+
+```sh
+docker compose run --rm --no-deps measure sh -ec '
+  dir=$(mktemp -d)
+  d3-netem loss
+  trap "d3-netem off" EXIT
+  d3-server "$dir" & pid=$!
+  curl --retry 5 --retry-connrefused -fsS \
+    --cacert /tmp/d3-tls/cert.pem https://127.0.0.1:8443/clock
+  kill -TERM "$pid"
+  wait "$pid"
+  test -f "$dir/server.jsonl"
+  if d3-server "$dir"; then exit 1; fi
+  d3-netem off
+  qdisc=$(tc qdisc show dev lo)
+  case "$qdisc" in *netem*) exit 1 ;; esac
+  echo "PASS: control port, SIGTERM, log overwrite protection, netem cleanup"
+'
+```
+
+Khi có bộ chạy 6 cặp, chạy lại preflight trên máy đo chính. Ghi CPU, RAM, kernel, phiên bản phần mềm và giới hạn container thực tế vào manifest của phiên. Sau khi B có log, đối chiếu timestamp và ID bằng [quy trình tính lại p95 và Δ](tin-log-audit.md). Khi có slide hoặc demo, dùng mã phiên và trường tương ứng trong bảng tổng hợp để xác nhận từng số.

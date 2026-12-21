@@ -57,9 +57,10 @@ Pilot tạo một thư mục mới `results/server-pilot-*/`. Với mỗi giao t
 
 - Trong service `measure`, tạo thư mục mới cho từng lượt rồi chạy `d3-server <thư-mục-lượt>`. Chờ trang `https://127.0.0.1:8443/` sẵn sàng. Mở một WebSocket điều khiển tại `wss://127.0.0.1:8443/clock-stream`. Gửi `t` để nhận `{s1,s2}` theo ms trên đồng hồ đơn điệu của server. Ghi thời gian client trước khi gửi và ngay khi nhận, trước khi giải mã JSON. Dùng cùng kết nối điều khiển cho hai đợt hiệu chỉnh của lượt.
 - Mở Chromium với SPKI đọc từ `/tmp/d3-tls/spki`. Dùng `wss://127.0.0.1:4443/ws` hoặc `https://127.0.0.1:4443/wt` từ trang điều khiển. WT nhận `serverCertificateHashes` là SHA-256 của `/tmp/d3-tls/cert.der`. Khóa TLS sinh riêng trong mỗi container.
-- Điều phối mạng bằng `d3-netem off`, `delay` hoặc `loss` trước khi mở kết nối. Lưu `d3-netem status` trước và sau lượt. Chốt nhận và hiệu chỉnh đồng hồ xong, đóng client, gửi SIGTERM đến server và chờ tiến trình thoát thành công trước khi đọc `server.jsonl`.
+- Điều phối mạng bằng `d3-netem off`, `delay` hoặc `loss` trước khi mở kết nối. Trong `network.txt` của lượt đo chính, lưu hai kết quả `d3-netem status` dưới các dòng `=== BEFORE ===` và `=== AFTER ===` để bộ phân tích tính chênh bộ đếm. Chốt nhận và hiệu chỉnh đồng hồ xong, đóng client, gửi SIGTERM đến server và chờ tiến trình thoát thành công trước khi đọc `server.jsonl`. Dùng `d3-netem off` khi dọn phiên đo.
 - Mỗi dòng log gồm `id`, `recv_ms`, `bytes`, `valid`, `error`, `stream_id` và `protocol`. `error` là `null` hoặc mã lỗi. `stream_id` là số với WT và `null` với WS. Bộ tổng hợp ghép theo ID và chọn timestamp sớm nhất trong các lần nhận hợp lệ. Server từ chối dùng lại đường dẫn đã có `server.jsonl`.
 
 - [Đặc tả phép đo](SPEC.md) trình bày cách kiểm tra mạng giả lập, hiệu chỉnh đồng hồ, xử lý lượt lỗi và tính lại kết quả từ log.
 - [Kế hoạch thực hiện](PLAN.md) ghi phân công, mốc kiểm chứng độc lập và tiêu chí hoàn thành bài seminar.
 - [Phương pháp và môi trường của Tín](docs/tin-method.md) và [nhật ký sử dụng AI](docs/tin-ai-log.md) cung cấp nội dung để nhóm tích hợp vào bài nộp.
+- [Đối chiếu p95 và Δ từ log gốc](docs/tin-log-audit.md) ghi phép kiểm tra pilot và các bước dùng lại khi có loạt đo chính.
