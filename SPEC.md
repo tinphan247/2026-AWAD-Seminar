@@ -27,7 +27,7 @@ Một ứng dụng gửi cập nhật độc lập 100 lần/giây. Server có t
 | Mốc sẵn sàng | Callback `open` | Khi `session.ready` hoàn tất thành công |
 | Server | Đọc từng binary message | Nhận stream liên tục, đọc từng stream đồng thời để một stream chậm không chặn vòng accept |
 
-**Giữ cố định** cùng máy, Chromium và chế độ headless, một trang gửi, một tiến trình server dùng chung hàm ghi nhận, chứng chỉ, TLS 1.3, tập byte, lịch gửi, chiều mạng, cách ghi thời gian và thời hạn chờ. Chạy từng cấu hình lần lượt. Kiểm tra giao thức thực tế trong log server.
+**Giữ cố định** cùng máy, Chromium và chế độ headless, một trang gửi, cùng binary server có hàm ghi nhận dùng chung, chứng chỉ, TLS 1.3, tập byte, lịch gửi, chiều mạng, cách ghi thời gian và thời hạn chờ. Chạy từng cấu hình lần lượt. Mỗi lượt dùng một tiến trình server mới để có log và gốc đồng hồ riêng. Khởi động server trước mốc bắt đầu đo setup. Kiểm tra giao thức thực tế trong log server.
 
 **Tải gửi** gồm 1.000 buffer tạo sẵn, ID từ 0 đến 999. Mỗi buffer đúng 100 byte gồm 4 byte ID unsigned big-endian và 96 byte còn lại có giá trị `(id + j) mod 256` với `j = 0..95`. Timestamps và mã lượt nằm ở log riêng. Ghi SHA-256 của 1.000 buffer nối theo ID để kiểm tra hai bên dùng cùng dữ liệu. Kích thước này tính ở tầng ứng dụng.
 
@@ -63,7 +63,7 @@ Mỗi lượt khởi động tiến trình Chromium mới, profile tạm mới. 
 ### 4.2. Phát và nhận
 
 1. Đặt `t0 = t_ready + 100 ms`. ID `i` có lịch `t_due = t0 + 10 × i ms`. Hẹn theo lịch tuyệt đối để tránh tích lũy độ trễ của timer. Ghi `t_send` thực tế lúc bắt đầu thao tác gửi. Nếu trễ lịch, tiếp tục theo thứ tự ID và ghi mức trễ.
-2. WT mở stream, ghi và đóng bất đồng bộ theo từng ID. Bộ lập lịch tiếp tục phát ID sau đúng lịch, kể cả khi thao tác trước còn đang chờ. Ghi lỗi, số thao tác còn chờ và `bufferedAmount` của WS để giải thích nghẽn. Tránh in log từng message, vẽ biểu đồ hoặc ghi file đồng bộ trong vòng gửi.
+2. WT mở stream, ghi và đóng bất đồng bộ theo từng ID. Cấu hình server cố định giới hạn 1.024 stream đơn hướng đến cho mỗi kết nối, đủ cho 1.000 ID và các stream điều khiển HTTP/3. Bộ lập lịch tiếp tục phát ID sau đúng lịch, kể cả khi thao tác trước còn đang chờ. Ghi lỗi, số thao tác còn chờ và `bufferedAmount` của WS để giải thích nghẽn. Tránh in log từng message, vẽ biểu đồ hoặc ghi file đồng bộ trong vòng gửi.
 3. Server ghi `t_recv` ngay khi ứng dụng đọc đủ 100 byte, trước kiểm tra nội dung và trước ghi log. Với WT, ghép các lần đọc thiếu và kiểm tra kết thúc stream để phát hiện byte thừa. Dùng ID để ghép hai log dù thứ tự tới thay đổi. Chỉ lần nhận hợp lệ đầu tiên được tính. Ghi riêng bản trùng, sai kích thước, sai nội dung và ID lạ.
 4. Giữ kết nối đến **5.000 ms sau lần bắt đầu gửi cuối**. Đổi mốc này sang giờ server bằng cùng offset. Chốt dữ liệu theo timestamp, ghi riêng dữ liệu sau mốc. Hoàn tất hiệu chỉnh, lưu log rồi đóng tài nguyên. Nếu kết nối rớt, lưu trạng thái từng ID và lý do. Phân biệt lỗi gửi với message đã gửi nhưng chưa nhận.
 5. Báo p95 của `t_send − t_due` và khoảng thời gian từ ID đầu tới ID cuối, mục tiêu 9.990 ms. Nếu p95 trễ lịch vượt 5 ms, gắn cờ để kiểm tra. Giữ các lượt chậm do chính giao thức trong kết quả. Nếu bộ phát sai tải do lỗi chương trình, sửa rồi chạy lại cả loạt và giữ lịch sử.

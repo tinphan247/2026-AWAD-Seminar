@@ -1,0 +1,9 @@
+services:
+  measure:
+    build: .
+    init: true
+    cap_add:
+      - NET_ADMIN
+    shm_size: 512mb
+    volumes:
+      - ./results:/results

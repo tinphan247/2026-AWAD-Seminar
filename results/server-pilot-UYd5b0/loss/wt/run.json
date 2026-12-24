@@ -1,0 +1,12 @@
+{
+  "kind": "pilot",
+  "protocol": "wt",
+  "mode": "loss",
+  "count": 1000,
+  "median_ms": 101.70731549999721,
+  "setup_ms": 206.90000000002328,
+  "cutoff_server_ms": 15865.905810500026,
+  "offset_ms": 500.30581049999125,
+  "payload_sha256": "815c03e291fa34415703bcc73d9e2c790032e2887c6b43617c13ea4b6f58fecf",
+  "schedule_lag_p95_ms": 4.199999999953434
+}
