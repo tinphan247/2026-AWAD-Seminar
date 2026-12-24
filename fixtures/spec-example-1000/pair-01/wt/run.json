@@ -1,0 +1,22 @@
+{
+  "batch_id": "spec-example-1000",
+  "kind": "test",
+  "pair": 1,
+  "protocol": "wt",
+  "order_in_pair": 2,
+  "observed_protocol": "webtransport/h3",
+  "payload_sha256": "815c03e291fa34415703bcc73d9e2c790032e2887c6b43617c13ea4b6f58fecf",
+  "open_ms": 1000,
+  "ready_ms": 1245,
+  "setup_ok": true,
+  "setup_error": null,
+  "t0_ms": 1345,
+  "last_send_ms": 11335.8,
+  "cutoff_client_ms": 16335.8,
+  "disconnected_early": false,
+  "disconnect_reason": null,
+  "status": "ok",
+  "error": null,
+  "max_in_flight": 3,
+  "max_buffered_amount": null
+}
