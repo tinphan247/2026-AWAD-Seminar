@@ -1,0 +1,22 @@
+{
+  "batch_id": "2026-12-28T155342Z-pilot-01",
+  "kind": "pilot",
+  "pair": null,
+  "protocol": "ws",
+  "order_in_pair": 1,
+  "observed_protocol": "websocket/http1.1",
+  "payload_sha256": "3dab83eaaf5a05fbcf01432c2818094b947448359a1ac601164d7913a128c18a",
+  "open_ms": 89.10000000009313,
+  "ready_ms": 395,
+  "setup_ok": true,
+  "setup_error": null,
+  "t0_ms": 495,
+  "last_send_ms": 1485.8000000000466,
+  "cutoff_client_ms": 6485.800000000047,
+  "disconnected_early": false,
+  "disconnect_reason": null,
+  "status": "ok",
+  "error": null,
+  "max_in_flight": null,
+  "max_buffered_amount": 100
+}

@@ -7,3 +7,4 @@ services:
     shm_size: 512mb
     volumes:
       - ./results:/results
+      - .:/repo:ro

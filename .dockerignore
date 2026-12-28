@@ -5,6 +5,10 @@
 !server/go.sum
 !checks/
 !checks/*.cjs
+!analyzer/
+!analyzer/*.mjs
+!runner/
+!runner/*.mjs
 !infra/
 !infra/entrypoint
 !infra/netem

@@ -1,0 +1,229 @@
+{
+  "batch_id": "2026-12-28T154639Z-pilot-01",
+  "kind": "pilot",
+  "analyzed_at": "2026-12-28T15:47:45.525Z",
+  "git_commit": "610ab0068c7576349bef6594b4f2650a246e8271",
+  "params": {
+    "message_count": 1000,
+    "payload_bytes": 100,
+    "interval_ms": 10,
+    "deadline_ms": 150,
+    "settle_ms": 5000,
+    "max_clock_r_ms": 4,
+    "max_clock_drift_ms": 2,
+    "max_schedule_jitter_p95_ms": 5,
+    "setup_timeout_ms": 15000,
+    "netem_delay_ms": 100,
+    "netem_loss_pct": 2,
+    "payload_sha256": "815c03e291fa34415703bcc73d9e2c790032e2887c6b43617c13ea4b6f58fecf"
+  },
+  "pair_count": 1,
+  "valid_paired_p95_count": 1,
+  "measurement_error_runs": 0,
+  "setup_success": {
+    "ws": {
+      "succeeded": 1,
+      "attempted": 1,
+      "rate_pct": 100
+    },
+    "wt": {
+      "succeeded": 1,
+      "attempted": 1,
+      "rate_pct": 100
+    }
+  },
+  "metrics": {
+    "p95_ms": {
+      "unit": "ms",
+      "delta_unit": "ms",
+      "ws": {
+        "count": 1,
+        "median": 210.62089500004186,
+        "min": 210.62089500004186,
+        "max": 210.62089500004186
+      },
+      "wt": {
+        "count": 1,
+        "median": 105.87604674997056,
+        "min": 105.87604674997056,
+        "max": 105.87604674997056
+      },
+      "delta_wt_minus_ws": {
+        "count": 1,
+        "median": -104.7448482500713,
+        "min": -104.7448482500713,
+        "max": -104.7448482500713
+      }
+    },
+    "late_pct": {
+      "unit": "%",
+      "delta_unit": "pp",
+      "ws": {
+        "count": 1,
+        "median": 17.5,
+        "min": 17.5,
+        "max": 17.5
+      },
+      "wt": {
+        "count": 1,
+        "median": 4.1,
+        "min": 4.1,
+        "max": 4.1
+      },
+      "delta_wt_minus_ws": {
+        "count": 1,
+        "median": -13.4,
+        "min": -13.4,
+        "max": -13.4
+      }
+    },
+    "missing_pct": {
+      "unit": "%",
+      "delta_unit": "pp",
+      "ws": {
+        "count": 1,
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "wt": {
+        "count": 1,
+        "median": 0,
+        "min": 0,
+        "max": 0
+      },
+      "delta_wt_minus_ws": {
+        "count": 1,
+        "median": 0,
+        "min": 0,
+        "max": 0
+      }
+    },
+    "missed_deadline_pct": {
+      "unit": "%",
+      "delta_unit": "pp",
+      "ws": {
+        "count": 1,
+        "median": 17.5,
+        "min": 17.5,
+        "max": 17.5
+      },
+      "wt": {
+        "count": 1,
+        "median": 4.1,
+        "min": 4.1,
+        "max": 4.1
+      },
+      "delta_wt_minus_ws": {
+        "count": 1,
+        "median": -13.4,
+        "min": -13.4,
+        "max": -13.4
+      }
+    },
+    "setup_ms": {
+      "unit": "ms",
+      "delta_unit": "ms",
+      "ws": {
+        "count": 1,
+        "median": 2347.5,
+        "min": 2347.5,
+        "max": 2347.5
+      },
+      "wt": {
+        "count": 1,
+        "median": 208.19999999995343,
+        "min": 208.19999999995343,
+        "max": 208.19999999995343
+      },
+      "delta_wt_minus_ws": {
+        "count": 1,
+        "median": -2139.3000000000466,
+        "min": -2139.3000000000466,
+        "max": -2139.3000000000466
+      }
+    }
+  },
+  "pairs": [
+    {
+      "pair": 1,
+      "dir": "pair-01",
+      "order": [
+        "ws",
+        "wt"
+      ],
+      "ws": {
+        "setup_ok": true,
+        "measurement_valid": true,
+        "metrics": {
+          "p95_ms": 210.62089500004186,
+          "late_pct": 17.5,
+          "missing_pct": 0,
+          "missed_deadline_pct": 17.5,
+          "setup_ms": 2347.5,
+          "schedule_jitter_p95_ms": 1.2999999999301508,
+          "send_span_ms": 9989.70000000007
+        },
+        "counts": {
+          "expected_n": 1000,
+          "received_valid_r": 1000,
+          "on_time_o": 825,
+          "late_l": 175,
+          "missing_m": 0,
+          "sent_but_unreceived": 0,
+          "send_error_count": 0,
+          "not_sent_count": 0,
+          "duplicate_server_count": 0,
+          "after_cutoff_count": 0,
+          "wrong_size_count": 0,
+          "invalid_payload_count": 0,
+          "unknown_id_count": 0,
+          "unique_stream_ids": 0
+        },
+        "flags": [],
+        "path": "pair-01/ws"
+      },
+      "wt": {
+        "setup_ok": true,
+        "measurement_valid": true,
+        "metrics": {
+          "p95_ms": 105.87604674997056,
+          "late_pct": 4.1,
+          "missing_pct": 0,
+          "missed_deadline_pct": 4.1,
+          "setup_ms": 208.19999999995343,
+          "schedule_jitter_p95_ms": 1.2000000000698492,
+          "send_span_ms": 9989.900000000023
+        },
+        "counts": {
+          "expected_n": 1000,
+          "received_valid_r": 1000,
+          "on_time_o": 959,
+          "late_l": 41,
+          "missing_m": 0,
+          "sent_but_unreceived": 0,
+          "send_error_count": 0,
+          "not_sent_count": 0,
+          "duplicate_server_count": 0,
+          "after_cutoff_count": 0,
+          "wrong_size_count": 0,
+          "invalid_payload_count": 0,
+          "unknown_id_count": 0,
+          "unique_stream_ids": 1000
+        },
+        "flags": [],
+        "path": "pair-01/wt"
+      },
+      "delta_wt_minus_ws": {
+        "p95_ms": -104.7448482500713,
+        "late_pct": -13.4,
+        "missing_pct": 0,
+        "missed_deadline_pct": -13.4,
+        "setup_ms": -2139.3000000000466
+      }
+    }
+  ],
+  "warnings": [
+    "insufficient_valid_pairs:1<5"
+  ]
+}

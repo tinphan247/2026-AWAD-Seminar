@@ -41,11 +41,44 @@ Nhóm dự kiến chạy **6 cặp đo**, mỗi cặp gồm một lượt WS và
 
 ## Trạng thái và tài liệu
 
-Phần hạ tầng có server Go, TLS cục bộ, cấu hình mạng và pilot Chromium. Pilot kiểm tra đường đo trước khi tích hợp bộ chạy 6 cặp và bộ tổng hợp của nhóm.
+### Chạy loạt đo
+
+Cần Git, Docker Engine chạy Linux containers (Docker Desktop trên Windows/macOS dùng được nếu kernel hỗ trợ `sch_prio`, `sch_netem`, `cls_flower`) và Docker Compose. Máy chạy không cần cài Go, Node.js hay Chromium. Commit mọi thay đổi trong mã đo trước khi chạy loạt chính để `git_dirty` trong `manifest.json` là `false`. Cắm sạc và đóng các ứng dụng nặng trước khi đo, rồi chạy từ thư mục gốc của repo
+
+```sh
+docker compose run --build --rm measure
+```
+
+Lệnh này kiểm tra độ trễ mạng, chạy 6 cặp WS/WT luân phiên thứ tự, in bảng từng cặp cùng bảng tổng hợp, và lưu toàn bộ log vào một thư mục mới `results/<thời-điểm-UTC>-main-NN/`. Sau khi image đã build, loạt đo mất khoảng 4–5 phút. Lần build đầu lâu hơn vì phải tải image Chromium. Nếu dưới 5 cặp đủ số liệu, lệnh tự thêm cặp, tối đa 10.
+
+Để thử nhanh với một cặp trong khoảng một phút, chạy
+
+```sh
+docker compose run --build --rm measure node runner/cli.mjs --pilot
+```
+
+| Mã thoát | Ý nghĩa |
+|---:|---|
+| 0 | Đạt. Loạt chính có ít nhất 5 cặp đủ số liệu và không có lỗi đo |
+| 1 | Lỗi đo hoặc thiếu số liệu. Lý do nằm trong `status.json` và trường `error` của `run.json` |
+| 130 | Người chạy dừng bằng Ctrl+C |
+
+**Khi lệnh báo lỗi**, giữ nguyên thư mục của phiên đó, xử lý nguyên nhân rồi chạy lại cả loạt. Mỗi lần chạy tạo thư mục riêng nên không ghi đè dữ liệu cũ.
+
+- `clock_drift_exceeds_2ms`, `before_r_exceeds_4ms` hoặc độ trễ thêm vào nằm ngoài 90–110 ms thường do máy đang bận. Đóng ứng dụng nền rồi chạy lại.
+- Lỗi từ `d3-netem` hoặc `tc` thường do kernel thiếu mô-đun mạng. Chuyển sang máy hoặc VM Linux có `netem`.
+
+**Tính lại bảng từ log gốc** mà không cần Docker (Node.js 22 trở lên)
+
+```sh
+node analyzer/cli.mjs results/<mã-phiên> --strict --no-write
+```
+
+Cấu trúc thư mục và ý nghĩa từng trường nằm trong [quy ước log](docs/LOG_SCHEMA.md). Mã của bộ chạy nằm trong [runner/](runner/), kiểm thử bằng `node --test runner/test/*.test.mjs` trong Bash.
 
 ### Chạy pilot hạ tầng
 
-Cần Docker Engine chạy Linux containers, Docker Compose, khả năng cấp `NET_ADMIN` trong container và kernel hỗ trợ `sch_prio`, `sch_netem`, `cls_flower`. Từ thư mục chứa `compose.yaml`, chạy
+Pilot này kiểm tra riêng server và mạng, độc lập với bộ chạy 6 cặp. Yêu cầu môi trường giống phần trên. Từ thư mục chứa `compose.yaml`, chạy
 
 ```sh
 docker compose run --build --rm measure node checks/server-smoke.cjs
