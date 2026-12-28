@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { analyzeBatchDir } from '../analyzer/analyze.mjs';
 
 export const EXPECTED_REPO_URL = 'https://github.com/tinphan247/2026-AWAD-Seminar';
 export const EXPECTED_ZIP_PATTERN = /^23120372-23120398-23120399_(\d{1,3})\.zip$/;
@@ -25,6 +26,191 @@ const FORBIDDEN_VIDEO_EXTS = /\.(mp4|mov|mkv|webm)$/i;
 function readTextSafe(filePath) {
   if (!existsSync(filePath)) return null;
   return readFileSync(filePath, 'utf8');
+}
+
+/**
+ * Extracts a valid video URL from TALK.md, ignoring the repository URL itself.
+ */
+export function extractTalkVideoUrl(talkText) {
+  if (!talkText) return null;
+  const active = talkText.replace(/<!--[\s\S]*?-->/g, '');
+  const lines = active.split(/\r?\n/);
+
+  const isValidVideoUrl = (raw) => {
+    try {
+      const u = new URL(raw);
+      if (u.protocol !== 'https:' && u.protocol !== 'http:') return false;
+      const normalized = raw.replace(/\/+$/, '');
+      if (normalized === EXPECTED_REPO_URL || normalized.startsWith(`${EXPECTED_REPO_URL}/`)) {
+        return false;
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  // Prefer lines explicitly mentioning video/talk/recording link
+  for (const line of lines) {
+    if (!/(video|link|talk|recording)/i.test(line)) continue;
+    const urls = line.match(/https?:\/\/[^\s)>\]]+/gi) ?? [];
+    for (const raw of urls) {
+      if (isValidVideoUrl(raw)) return raw;
+    }
+  }
+
+  // Fallback: any non-repo HTTP(S) URL in TALK.md
+  const allUrls = active.match(/https?:\/\/[^\s)>\]]+/gi) ?? [];
+  for (const raw of allUrls) {
+    if (isValidVideoUrl(raw)) return raw;
+  }
+  return null;
+}
+
+/**
+ * Checks that AI-LOG.md contains at least one real Changed/Rejected entry with verification detail,
+ * ignoring guidance/header lines.
+ */
+export function hasRealAiLogChangedEntry(aiLogText) {
+  if (!aiLogText) return false;
+  const active = aiLogText.replace(/<!--[\s\S]*?-->/g, '');
+  const lines = active.split(/\r?\n/);
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    if (/^(Quy ước|Lưu ý|Rubric)/i.test(line) || /\*\*Quy ước/i.test(line)) continue;
+
+    // Markdown table row: | Prompt | Output | Status | Verification |
+    if (line.startsWith('|')) {
+      if (/^\|\s*[-:]+/.test(line)) continue;
+      const cells = line
+        .split('|')
+        .map((c) => c.replace(/\*/g, '').trim())
+        .filter((c) => c.length > 0);
+      if (cells.length >= 3) {
+        const statusIdx = cells.findIndex((c) => /^(Changed|Rejected)$/i.test(c));
+        if (statusIdx !== -1) {
+          const detailCell = cells[statusIdx + 1] ?? '';
+          if (detailCell && !/^[-—]+$/.test(detailCell)) {
+            return true;
+          }
+        }
+      }
+      continue;
+    }
+
+    // Bullet item: - Changed: <detail> or - **Changed (...):** <detail>
+    const bulletMatch = line.match(/^[-*]\s+\*{0,2}(Changed|Rejected)\b[^:]*:\*{0,2}\s*(.+)$/i);
+    if (bulletMatch && bulletMatch[2].trim().length >= 5) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function extractReportedMainBatches(reportText) {
+  if (!reportText) return [];
+  const matches = [...reportText.matchAll(/results\/([A-Za-z0-9._-]+)/g)].map((m) => m[1]);
+  return [...new Set(matches.filter((name) => name !== 'batch-id' && !name.startsWith('server-pilot-')))];
+}
+
+function verifyBatchRawLogs(batchDir, manifest) {
+  const missing = [];
+  const pairSpecs = Array.isArray(manifest?.pairs) && manifest.pairs.length > 0
+    ? manifest.pairs
+    : readdirSync(batchDir, { withFileTypes: true })
+        .filter((d) => d.isDirectory() && /^pair-\d+$/i.test(d.name))
+        .map((d) => ({ dir: d.name }));
+
+  if (pairSpecs.length === 0) {
+    return { ok: false, reason: 'Không tìm thấy thư mục pair-XX nào trong phiên đo' };
+  }
+
+  for (const spec of pairSpecs) {
+    for (const proto of ['ws', 'wt']) {
+      const runDir = join(batchDir, spec.dir, proto);
+      for (const reqFile of ['run.json', 'clock.json', 'client.jsonl', 'server.jsonl']) {
+        if (!existsSync(join(runDir, reqFile))) {
+          missing.push(`${spec.dir}/${proto}/${reqFile}`);
+        }
+      }
+      const hasNet =
+        existsSync(join(runDir, 'network.txt')) ||
+        (existsSync(join(runDir, 'network-before.txt')) && existsSync(join(runDir, 'network-after.txt')));
+      if (!hasNet) {
+        missing.push(`${spec.dir}/${proto}/network.txt`);
+      }
+    }
+  }
+
+  if (missing.length > 0) {
+    return {
+      ok: false,
+      reason: `Thiếu ${missing.length} file log gốc (ví dụ: ${missing.slice(0, 3).join(', ')})`,
+    };
+  }
+
+  const runsCsvPath = join(batchDir, 'runs.csv');
+  const summaryPath = join(batchDir, 'summary.json');
+  if (!existsSync(runsCsvPath) || !existsSync(summaryPath)) {
+    return { ok: false, reason: 'Thiếu runs.csv hoặc summary.json' };
+  }
+
+  let diskSummary;
+  try {
+    diskSummary = JSON.parse(readFileSync(summaryPath, 'utf8'));
+  } catch {
+    return { ok: false, reason: 'summary.json bị lỗi JSON' };
+  }
+
+  let recomputed;
+  try {
+    recomputed = analyzeBatchDir(batchDir, { writeOutputs: false });
+  } catch (err) {
+    return { ok: false, reason: `Không thể chạy lại analyzer từ log gốc: ${err.message}` };
+  }
+
+  const csvLines = readFileSync(runsCsvPath, 'utf8').trim().split(/\r?\n/).filter(Boolean);
+  if (csvLines.length < 1 + recomputed.flatRuns.length) {
+    return {
+      ok: false,
+      reason: `runs.csv chỉ có ${csvLines.length} dòng (thiếu dữ liệu cho ${recomputed.flatRuns.length} lượt)`,
+    };
+  }
+
+  const recSum = recomputed.summary;
+  if (
+    recSum.valid_paired_p95_count !== (diskSummary.valid_paired_p95_count ?? -1) ||
+    recSum.measurement_error_runs !== (diskSummary.measurement_error_runs ?? -1)
+  ) {
+    return {
+      ok: false,
+      reason: `summary.json không khớp kết quả tính lại từ log gốc (${diskSummary.valid_paired_p95_count} vs ${recSum.valid_paired_p95_count} cặp hợp lệ)`,
+    };
+  }
+
+  const diskDeltaP95 = diskSummary?.metrics?.p95_ms?.delta_wt_minus_ws?.median ?? null;
+  const recDeltaP95 = recSum?.metrics?.p95_ms?.delta_wt_minus_ws?.median ?? null;
+  if (
+    typeof diskDeltaP95 === 'number' &&
+    typeof recDeltaP95 === 'number' &&
+    Math.abs(diskDeltaP95 - recDeltaP95) > 1e-4
+  ) {
+    return {
+      ok: false,
+      reason: `summary.json lệch median Δ p95 so với log gốc (${diskDeltaP95} vs ${recDeltaP95})`,
+    };
+  }
+
+  if (recSum.valid_paired_p95_count < 5 || recSum.measurement_error_runs > 0) {
+    return {
+      ok: false,
+      reason: `Phiên chưa đạt ngưỡng (${recSum.valid_paired_p95_count} cặp hợp lệ, ${recSum.measurement_error_runs} lỗi đo)`,
+    };
+  }
+
+  return { ok: true, validPairs: recSum.valid_paired_p95_count };
 }
 
 function addResult(list, group, level, title, detail = null) {
@@ -128,22 +314,30 @@ export function checkSubmission(targetDir, { zipPath = null } = {}) {
 
   const talkText = readTextSafe(join(root, 'TALK.md'));
   if (talkText !== null) {
-    const hasVideoUrl = /https?:\/\/[^\s)\]]+/i.test(talkText);
-    if (hasVideoUrl) {
-      addResult(results, '2. Quy tắc Rubric', 'PASS', 'TALK.md có đường dẫn video');
+    const videoUrl = extractTalkVideoUrl(talkText);
+    if (videoUrl) {
+      addResult(results, '2. Quy tắc Rubric', 'PASS', `TALK.md có đường dẫn video (${videoUrl})`);
     } else {
-      addResult(results, '2. Quy tắc Rubric', 'FAIL', 'TALK.md chưa có link video (https://...)');
+      addResult(
+        results,
+        '2. Quy tắc Rubric',
+        'FAIL',
+        'TALK.md chưa có link video hợp lệ (cần URL khác link repo GitHub)',
+      );
     }
   }
 
   const aiLogText = readTextSafe(join(root, 'AI-LOG.md'));
   if (aiLogText !== null) {
-    // Strip HTML comments before checking for real Changed / Rejected entries
-    const activeAiLog = aiLogText.replace(/<!--[\s\S]*?-->/g, '');
-    if (/\b(Changed|Rejected)\b/.test(activeAiLog)) {
+    if (hasRealAiLogChangedEntry(aiLogText)) {
       addResult(results, '2. Quy tắc Rubric', 'PASS', 'AI-LOG.md có mục Changed/Rejected thực tế');
     } else {
-      addResult(results, '2. Quy tắc Rubric', 'FAIL', 'AI-LOG.md chưa có mục Changed hoặc Rejected thực tế');
+      addResult(
+        results,
+        '2. Quy tắc Rubric',
+        'FAIL',
+        'AI-LOG.md chưa có bản ghi Changed hoặc Rejected thực tế kèm kiểm chứng',
+      );
     }
   }
 
@@ -195,12 +389,14 @@ export function checkSubmission(targetDir, { zipPath = null } = {}) {
       try {
         const manifest = JSON.parse(readFileSync(mPath, 'utf8'));
         if (manifest.kind === 'main') {
-          mainBatches.push(d.name);
+          mainBatches.push({ name: d.name, manifest });
         }
       } catch {
         addResult(results, '3. Dữ liệu đo chính', 'FAIL', `manifest.json bị lỗi JSON tại results/${d.name}`);
       }
     }
+
+    const reportedNames = extractReportedMainBatches(reportText);
 
     if (mainBatches.length === 0) {
       addResult(
@@ -210,49 +406,78 @@ export function checkSubmission(targetDir, { zipPath = null } = {}) {
         'Chưa có phiên đo chính (kind: "main") trong results/',
         'Chỉ tìm thấy pilot/khác hoặc thư mục trống; cần chạy loạt đo chính 6 cặp.',
       );
-    } else {
-      let validMainFound = false;
-      for (const batchName of mainBatches) {
-        const bDir = join(resultsDir, batchName);
-        const hasRuns = existsSync(join(bDir, 'runs.csv'));
-        const summaryPath = join(bDir, 'summary.json');
-        const hasSummary = existsSync(summaryPath);
-        if (!hasRuns || !hasSummary) {
+    } else if (reportedNames.length > 0) {
+      // Strictly validate the batch(es) cited in REPORT.md; older failed main runs stay WARN
+      const mainMap = new Map(mainBatches.map((b) => [b.name, b]));
+      for (const targetName of reportedNames) {
+        const entry = mainMap.get(targetName);
+        if (!entry) {
           addResult(
             results,
             '3. Dữ liệu đo chính',
             'FAIL',
-            `Phiên results/${batchName} thiếu runs.csv hoặc summary.json`,
-            'Chạy node analyzer/cli.mjs results/' + batchName,
+            `REPORT.md trỏ tới results/${targetName} nhưng không tồn tại phiên kind: "main" hợp lệ`,
           );
           continue;
         }
-        try {
-          const summary = JSON.parse(readFileSync(summaryPath, 'utf8'));
-          const pairs = summary.valid_paired_p95_count ?? 0;
-          if (pairs >= 5 && (summary.measurement_error_runs ?? 0) === 0) {
-            validMainFound = true;
-            addResult(
-              results,
-              '3. Dữ liệu đo chính',
-              'PASS',
-              `Phiên chính results/${batchName} hợp lệ (${pairs} cặp đủ p95, có runs.csv & summary.json)`,
-            );
-          } else {
-            addResult(
-              results,
-              '3. Dữ liệu đo chính',
-              'FAIL',
-              `Phiên results/${batchName} chưa đạt (${pairs} cặp hợp lệ, ${summary.measurement_error_runs ?? 0} lỗi đo)`,
-              'Rubric yêu cầu tối thiểu 5 cặp hợp lệ và không có lỗi đo.',
-            );
-          }
-        } catch {
-          addResult(results, '3. Dữ liệu đo chính', 'FAIL', `summary.json bị lỗi JSON tại results/${batchName}`);
+        const check = verifyBatchRawLogs(join(resultsDir, targetName), entry.manifest);
+        if (check.ok) {
+          addResult(
+            results,
+            '3. Dữ liệu đo chính',
+            'PASS',
+            `Phiên chính results/${targetName} hợp lệ (${check.validPairs} cặp đủ log gốc, khớp analyzer)`,
+          );
+        } else {
+          addResult(results, '3. Dữ liệu đo chính', 'FAIL', `Phiên results/${targetName} không đạt: ${check.reason}`);
         }
       }
-      if (!validMainFound && mainBatches.length > 0) {
-        // Specific failure(s) already recorded above
+      for (const b of mainBatches) {
+        if (reportedNames.includes(b.name)) continue;
+        const check = verifyBatchRawLogs(join(resultsDir, b.name), b.manifest);
+        if (!check.ok) {
+          addResult(
+            results,
+            '3. Dữ liệu đo chính',
+            'WARN',
+            `Phiên cũ results/${b.name} lưu để truy vết (${check.reason})`,
+          );
+        }
+      }
+    } else {
+      // No specific batch cited in REPORT.md yet: require at least one fully valid main batch
+      const validResults = [];
+      const failedResults = [];
+      for (const b of mainBatches) {
+        const check = verifyBatchRawLogs(join(resultsDir, b.name), b.manifest);
+        if (check.ok) {
+          validResults.push({ name: b.name, validPairs: check.validPairs });
+        } else {
+          failedResults.push({ name: b.name, reason: check.reason });
+        }
+      }
+
+      if (validResults.length > 0) {
+        for (const v of validResults) {
+          addResult(
+            results,
+            '3. Dữ liệu đo chính',
+            'PASS',
+            `Phiên chính results/${v.name} hợp lệ (${v.validPairs} cặp đủ log gốc, khớp analyzer)`,
+          );
+        }
+        for (const f of failedResults) {
+          addResult(
+            results,
+            '3. Dữ liệu đo chính',
+            'WARN',
+            `Phiên cũ results/${f.name} lưu để truy vết (${f.reason})`,
+          );
+        }
+      } else {
+        for (const f of failedResults) {
+          addResult(results, '3. Dữ liệu đo chính', 'FAIL', `Phiên results/${f.name} không đạt: ${f.reason}`);
+        }
       }
     }
   }
