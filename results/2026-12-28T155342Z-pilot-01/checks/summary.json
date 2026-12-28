@@ -1,0 +1,14 @@
+{
+  "ws": {
+    "off_median_ms": 0.5352052500464879,
+    "delay_median_ms": 100.66574850004656,
+    "added_ms": 100.13054325000007,
+    "passed": true
+  },
+  "wt": {
+    "off_median_ms": 2.0938304999302773,
+    "delay_median_ms": 102.59243599993033,
+    "added_ms": 100.49860550000005,
+    "passed": true
+  }
+}
