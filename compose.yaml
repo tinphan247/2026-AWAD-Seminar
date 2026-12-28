@@ -7,4 +7,4 @@ services:
     shm_size: 512mb
     volumes:
       - ./results:/results
-      - ./.git:/repo.git:ro
+      - .:/repo:ro

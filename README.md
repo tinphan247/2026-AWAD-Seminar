@@ -43,7 +43,7 @@ Nhóm dự kiến chạy **6 cặp đo**, mỗi cặp gồm một lượt WS và
 
 ### Chạy loạt đo
 
-Cần Git, Docker Engine chạy Linux containers (Docker Desktop trên Windows/macOS dùng được nếu kernel hỗ trợ `sch_prio`, `sch_netem`, `cls_flower`) và Docker Compose. Máy chạy không cần cài Go, Node.js hay Chromium. Cắm sạc và đóng các ứng dụng nặng trước khi đo, rồi chạy từ thư mục gốc của repo
+Cần Git, Docker Engine chạy Linux containers (Docker Desktop trên Windows/macOS dùng được nếu kernel hỗ trợ `sch_prio`, `sch_netem`, `cls_flower`) và Docker Compose. Máy chạy không cần cài Go, Node.js hay Chromium. Commit mọi thay đổi trong mã đo trước khi chạy loạt chính để `git_dirty` trong `manifest.json` là `false`. Cắm sạc và đóng các ứng dụng nặng trước khi đo, rồi chạy từ thư mục gốc của repo
 
 ```sh
 docker compose run --build --rm measure

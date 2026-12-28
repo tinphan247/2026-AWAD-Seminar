@@ -10,6 +10,7 @@ import { analyzeBatchDir, formatSummaryReport } from '../analyzer/analyze.mjs';
 import { DEFAULT_PARAMS } from '../analyzer/metrics.mjs';
 import { computePayloadSha256 } from '../analyzer/payload.mjs';
 import { checkDelay, medianLatency, pairSpec, runBatch } from './batch.mjs';
+import { describeCode } from './provenance.mjs';
 import { netem, runOne, writeJson } from './run-one.mjs';
 
 const RESULTS_DIR = '/results';
@@ -48,7 +49,7 @@ async function describeEnvironment() {
   const goModule = (name) => serverBuild.match(new RegExp(`\\s${name}\\s+(v\\S+)`))?.[1] ?? 'unknown';
   const cgroup = (name) => attempt(() => readFileSync(`/sys/fs/cgroup/${name}`, 'utf8').trim());
   return {
-    git_commit: attempt(() => output('git', ['-c', 'safe.directory=*', '--git-dir=/repo.git', 'rev-parse', 'HEAD'])),
+    ...describeCode('/repo'),
     machine: {
       os: attempt(() => readFileSync('/etc/os-release', 'utf8').match(/^PRETTY_NAME="(.*)"$/m)[1]),
       kernel: os.release(),
@@ -96,6 +97,10 @@ async function checkNetwork({ batchDir, batchId, signal }) {
 }
 
 async function main() {
+  // The entrypoint hides new files from other users to protect the TLS key.
+  // Results must stay readable on the host.
+  process.umask(0o022);
+
   const args = process.argv.slice(2);
   if (args.some((arg) => arg !== '--pilot')) {
     console.error('Usage: node runner/cli.mjs [--pilot]');
@@ -131,6 +136,9 @@ async function main() {
     };
     const saveManifest = () => writeJson(join(batchDir, 'manifest.json'), manifest);
     saveManifest();
+    if (manifest.git_dirty !== false) {
+      console.warn('Warning: the measured code does not match a commit. Commit it before a run you will report.');
+    }
 
     await checkNetwork({ batchDir, batchId, signal });
 
