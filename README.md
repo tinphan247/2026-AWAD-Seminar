@@ -41,6 +41,10 @@ Nhóm dự kiến chạy **6 cặp đo**, mỗi cặp gồm một lượt WS và
 
 ## Trạng thái và tài liệu
 
+### Phiên được báo cáo
+
+Số liệu chính lấy từ [`results/2026-12-28T162841Z-main-01/`](results/2026-12-28T162841Z-main-01/), gồm 6/6 cặp hợp lệ. [`summary.json`](results/2026-12-28T162841Z-main-01/summary.json) chứa bảng tổng hợp và [`runs.csv`](results/2026-12-28T162841Z-main-01/runs.csv) chứa từng lượt. Loạt [`2026-12-28T162327Z-main-01`](results/2026-12-28T162327Z-main-01/) dừng giữa chừng do lỗi khởi động Chromium và được giữ để đối chiếu. [Theo vết một thông điệp](docs/message-trace.md) giải thích cách đi từ log đến con số.
+
 ### Chạy loạt đo
 
 Cần Git, Docker Engine chạy Linux containers (Docker Desktop trên Windows/macOS dùng được nếu kernel hỗ trợ `sch_prio`, `sch_netem`, `cls_flower`) và Docker Compose. Máy chạy không cần cài Go, Node.js hay Chromium. Commit mọi thay đổi trong mã đo trước khi chạy loạt chính để `git_dirty` trong `manifest.json` là `false`. Cắm sạc và đóng các ứng dụng nặng trước khi đo, rồi chạy từ thư mục gốc của repo

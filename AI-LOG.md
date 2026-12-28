@@ -31,12 +31,16 @@
 
 ---
 
-### [Chờ B · `23120398` bổ sung sau khi hoàn thiện bộ chạy 6 cặp]
+### [2026-12-27 → 2026-12-28] · B (`23120398`) · Phần việc: Học lập lịch gửi, bộ chạy 6 cặp (`runner/`), đo chính, README · Công cụ: Claude Code (Claude Opus 5.6)
 
-<!--
-### [YYYY-MM-DD] · B (`23120398`) · Phần việc: Bộ chạy 6 cặp, client Playwright, README · Công cụ: <Tên công cụ / model>
+**Mức độ dùng AI:** AI viết toàn bộ mã trong `runner/`, phần cấu hình Docker liên quan, và bản nháp README, báo cáo, mục AI-LOG này. B giao việc, trả lời phần kiểm tra khái niệm, đồng ý kế hoạch và quyết định lúc đẩy mã, mở PR, chạy đo.
 
 | Prompt của người dùng | Kết quả AI tạo | Trạng thái | Kiểm tra / Chỉnh sửa |
 |---|---|---|---|
-| `"<Prompt đã gửi>"` | <File / lệnh / đầu ra tương ứng> | Kept / Changed / Rejected | <Lệnh kiểm tra, lỗi AI mắc phải nếu có và cách sửa> |
--->
+| `"check in this repo spec and plan, what this repo do, and what tue job ? why tue need to do that job ?"` | Tóm tắt mục tiêu repo, phần việc của B, việc còn thiếu và hạn nộp. | Kept | AI đối chiếu với `SPEC.md`, `PLAN.md`, mã nguồn và lịch sử Git. |
+| Prompt dài "Strict Interactive Coding Tutor": AI chỉ viết khung và test, phải kiểm tra khái niệm trước khi cho viết mã | Khung `runner/schedule.mjs`, 7 test và câu hỏi về lịch tuyệt đối, gửi không chờ, xử lý lỗi bất đồng bộ. | **Changed** | Lượt đầu B trả lời chưa đúng (cho rằng lịch tuyệt đối trễ 0 ms, và mỗi thông điệp trễ lại cộng thêm 1,5 ms), sau đó sửa đúng: luôn trễ 1,5 ms nhưng không cộng dồn, ID đã trễ thì gửi ngay. B chuyển sang để AI viết mã cho kịp hạn. |
+| `"now i need to complete my work, create a plan"` → `"yes, start building on feat/tue-runner"` | Kế hoạch 9 việc, rồi `runner/` gồm client Chromium, một lượt đo, điều phối 6 cặp và kiểm thử. | **Changed** | **Lỗi AI 1:** bản đầu chỉ đếm gói `Sent` của `tc` để xác nhận có lưu lượng. Khi thử chặn 100% gói, `Sent` bằng 0 vì `tc` không tính gói bị bỏ, nên kết nối không mở được bị ghi nhầm thành lỗi đo và sẽ dừng cả loạt. **Sửa:** cộng cả `dropped`, thêm test và thử lại với WS lẫn WT (`cb453af`). |
+| *(tiếp theo: một agent AI khác review toàn nhánh)* | Báo cáo review và bản sửa. | **Changed** | **Lỗi AI 2:** `manifest.json` của pilot `154639Z` ghi commit `610ab00`, nhưng commit đó chưa có cấu hình Docker để chạy bộ đo. **Sửa:** ghi thêm `git_dirty` và cảnh báo khi mã chưa commit. Bản sửa đầu dùng `git status` cũng sai vì báo file thay đổi khi chỉ khác ký tự xuống dòng. Test phát hiện lỗi này, sau đó đổi sang `git diff` (`72cc7a4`). |
+| `"PR merged, run the 6 pairs measurement"` | Loạt `2026-12-28T162327Z-main-01` bị dừng ở cặp 5. Chạy lại thành `2026-12-28T162841Z-main-01`. | **Changed** | **Lỗi AI 3:** bộ chạy không lường trước việc Chromium có thể làm rớt kết nối đầu tiên khi vừa khởi động (`ERR_CERT_VERIFIER_CHANGED`). Thử riêng 153 lần mở trình duyệt gặp 2 lỗi khởi động, và thử lại trong cùng tab vẫn lỗi. **Sửa:** thử lại trong tab mới trước khi đo (`c384d58`), sau đó 228/228 lần mở thành công. Giữ log loạt lỗi và chạy lại toàn bộ. |
+| *(tiếp theo: kiểm tra kết quả)* | Bảng 6 cặp trong `summary.json`. | Kept | AI viết mã Python riêng tính lại p95 và tỷ lệ muộn của 12 lượt, khớp với analyzer (sai số dưới `1e-9`). `--strict` trả mã 0. Bước này chưa thay cho phần tính tay của A và lần chạy lại của C. |
+| `"yes, draft the report section, AI-LOG entry and message trace"` | Nháp quy trình đo và môi trường trong `REPORT.md`, `docs/message-trace.md`, mục này. | *(B điền sau khi duyệt)* | Số liệu lấy từ `manifest.json`, `runs.csv` và log gốc của phiên đo chính. |
