@@ -34,7 +34,9 @@ export function checkRun({ run, clock, serverRecords, networkText, mode, expecte
   const errors = [];
   if (run.payload_sha256 !== expectedSha256) errors.push('payload_hash_mismatch');
   errors.push(...analyzeClock(clock).errors);
-  if (mode !== 'off' && !(parseNetworkTxt(networkText).netem_sent_pkts > 0)) errors.push('netem_not_traversed');
+  // tc leaves dropped packets out of "Sent", so count both.
+  const network = parseNetworkTxt(networkText);
+  if (mode !== 'off' && !(network.netem_sent_pkts + network.netem_dropped_pkts > 0)) errors.push('netem_not_traversed');
   if (run.setup_ok && !run.observed_protocol) errors.push('protocol_not_confirmed');
   if (run.protocol === 'wt') {
     const idByStream = new Map();

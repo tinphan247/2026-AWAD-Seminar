@@ -6,11 +6,11 @@ import { checkRun, observedProtocol } from '../run-one.mjs';
 const samples = (offset) => Array.from({ length: 20 }, (_, i) => (
   { c0: i, s1: i + offset + 0.3, s2: i + offset + 0.4, c3: i + 0.7 }));
 
-const snapshot = (sent) => [
+const snapshot = (sent, dropped = 0) => [
   'qdisc prio 1: root refcnt 2 bands 3',
   ` Sent 999 bytes ${sent + 5} pkt (dropped 0, overlimits 0 requeues 0)`,
   'qdisc netem 20: parent 1:2 limit 1000 delay 100ms loss 2%',
-  ` Sent 500 bytes ${sent} pkt (dropped 0, overlimits 0 requeues 0)`,
+  ` Sent 500 bytes ${sent} pkt (dropped ${dropped}, overlimits 0 requeues 0)`,
 ].join('\n');
 const network = (before, after) => `=== BEFORE ===\n${snapshot(before)}\n=== AFTER ===\n${snapshot(after)}\n`;
 const receipt = (id, streamId) => ({ id, recv_ms: 600 + id, bytes: 100, valid: true, error: null, stream_id: streamId });
@@ -42,6 +42,11 @@ test('detects clock drift above 2 ms', () => {
 test('requires traffic through netem only when netem is on', () => {
   assert.deepEqual(checkRun(input({ networkText: network(40, 40) })), ['netem_not_traversed']);
   assert.deepEqual(checkRun(input({ networkText: network(40, 40), mode: 'off' })), []);
+});
+
+test('packets dropped by netem also count as traffic', () => {
+  const networkText = `=== BEFORE ===\n${snapshot(0)}\n=== AFTER ===\n${snapshot(0, 8)}\n`;
+  assert.deepEqual(checkRun(input({ networkText })), []);
 });
 
 test('requires the server to confirm the protocol', () => {
