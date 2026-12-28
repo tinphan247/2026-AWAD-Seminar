@@ -1,0 +1,42 @@
+=== BEFORE ===
+qdisc prio 1: root refcnt 2 bands 3 priomap 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+ Sent 7951 bytes 36 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+qdisc netem 20: parent 1:2 limit 1000 delay 100ms loss 2%
+ Sent 0 bytes 0 pkt (dropped 0, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+filter protocol ip pref 49151 flower chain 0 
+filter protocol ip pref 49151 flower chain 0 handle 0x1 classid 1:2 
+  eth_type ipv4
+  ip_proto udp
+  dst_ip 127.0.0.1
+  dst_port 4443
+  not_in_hw
+filter protocol ip pref 49152 flower chain 0 
+filter protocol ip pref 49152 flower chain 0 handle 0x1 classid 1:2 
+  eth_type ipv4
+  ip_proto tcp
+  dst_ip 127.0.0.1
+  dst_port 4443
+  not_in_hw
+=== AFTER ===
+qdisc prio 1: root refcnt 2 bands 3 priomap 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+ Sent 487838 bytes 5198 pkt (dropped 63, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+qdisc netem 20: parent 1:2 limit 1000 delay 100ms loss 2%
+ Sent 314033 bytes 2987 pkt (dropped 63, overlimits 0 requeues 0) 
+ backlog 0b 0p requeues 0
+filter protocol ip pref 49151 flower chain 0 
+filter protocol ip pref 49151 flower chain 0 handle 0x1 classid 1:2 
+  eth_type ipv4
+  ip_proto udp
+  dst_ip 127.0.0.1
+  dst_port 4443
+  not_in_hw
+filter protocol ip pref 49152 flower chain 0 
+filter protocol ip pref 49152 flower chain 0 handle 0x1 classid 1:2 
+  eth_type ipv4
+  ip_proto tcp
+  dst_ip 127.0.0.1
+  dst_port 4443
+  not_in_hw
