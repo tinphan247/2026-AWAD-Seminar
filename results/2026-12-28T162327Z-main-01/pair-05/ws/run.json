@@ -1,0 +1,22 @@
+{
+  "batch_id": "2026-12-28T162327Z-main-01",
+  "kind": "main",
+  "pair": 5,
+  "protocol": "ws",
+  "order_in_pair": 1,
+  "observed_protocol": null,
+  "payload_sha256": null,
+  "open_ms": null,
+  "ready_ms": null,
+  "setup_ok": false,
+  "setup_error": "not_measured",
+  "t0_ms": null,
+  "last_send_ms": null,
+  "cutoff_client_ms": null,
+  "disconnected_early": false,
+  "disconnect_reason": null,
+  "status": "measurement_error",
+  "error": "page.goto: net::ERR_CERT_VERIFIER_CHANGED at https://127.0.0.1:8443/",
+  "max_in_flight": null,
+  "max_buffered_amount": null
+}

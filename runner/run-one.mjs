@@ -82,6 +82,25 @@ async function startServer(dir) {
   return { stop };
 }
 
+/**
+ * Chromium sometimes drops its first connections while it is still starting,
+ * for example with ERR_CERT_VERIFIER_CHANGED. Nothing is measured until this
+ * page has loaded, so a retry cannot affect the results.
+ */
+export async function openControlPage(browser, attempts = 3) {
+  for (let attempt = 1; ; attempt += 1) {
+    const page = await browser.newPage();
+    try {
+      await page.goto('https://127.0.0.1:8443/');
+      return page;
+    } catch (err) {
+      await page.close();
+      if (attempt >= attempts || !err.message.includes('net::ERR_')) throw err;
+      console.warn(`Control page retry: ${err.message.split('\n')[0]}`);
+    }
+  }
+}
+
 async function measureInChromium({ protocol, count, dir, signal }) {
   const { chromium } = await import('playwright-core');
   const spki = readFileSync(join(TLS_DIR, 'spki'), 'utf8');
@@ -97,8 +116,7 @@ async function measureInChromium({ protocol, count, dir, signal }) {
   });
   const limit = AbortSignal.any([signal, AbortSignal.timeout(PAGE_TIMEOUT_MS)]);
   try {
-    const page = await browser.newPage();
-    await page.goto('https://127.0.0.1:8443/');
+    const page = await openControlPage(browser);
     await page.evaluate(`globalThis.runSchedule = ${runSchedule.toString()}`);
 
     writeFileSync(networkFile, `=== BEFORE ===\n${netem('status')}`);
