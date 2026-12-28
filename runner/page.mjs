@@ -89,7 +89,6 @@ export async function measureInPage({ protocol, count, certHash }) {
     open = disconnectReason === null;
   } catch (err) {
     setupError = err.message || String(err);
-    readyMs = null;
   } finally {
     clearTimeout(setupTimer);
   }
@@ -149,7 +148,10 @@ export async function measureInPage({ protocol, count, certHash }) {
   try { connection?.close(); } catch { /* already closed */ }
 
   return {
-    payloadSha256, before, after, openMs, readyMs, setupError, t0Ms, records, cutoffMs,
+    payloadSha256, before, after, openMs,
+    // A connection that opens after the timeout still counts as failed.
+    readyMs: setupError === null ? readyMs : null, setupError,
+    t0Ms, records, cutoffMs,
     disconnectReason: reasonAtCutoff, maxInFlight, maxBufferedAmount,
   };
 }
