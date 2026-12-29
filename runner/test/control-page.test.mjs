@@ -39,3 +39,24 @@ test('does not retry other errors', async () => {
   await assert.rejects(openControlPage(browser), /Target closed/);
   assert.equal(browser.pages.length, 1);
 });
+
+test('does not start another attempt after a stop', async () => {
+  const controller = new AbortController();
+  const browser = fakeBrowser([STARTUP_ERROR, null]);
+  const { newPage } = browser;
+  browser.newPage = async () => {
+    const page = await newPage();
+    const { goto } = page;
+    page.goto = async () => { controller.abort(); return goto(); };
+    return page;
+  };
+  await assert.rejects(openControlPage(browser, controller.signal), { name: 'AbortError' });
+  assert.equal(browser.pages.length, 1);
+  assert.equal(browser.pages[0].closed, true);
+});
+
+test('does not open a page when already stopped', async () => {
+  const browser = fakeBrowser([null]);
+  await assert.rejects(openControlPage(browser, AbortSignal.abort()), { name: 'AbortError' });
+  assert.equal(browser.pages.length, 0);
+});

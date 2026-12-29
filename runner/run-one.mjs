@@ -86,9 +86,11 @@ async function startServer(dir) {
  * Chromium sometimes drops its first connections while it is still starting,
  * for example with ERR_CERT_VERIFIER_CHANGED. Nothing is measured until this
  * page has loaded, so a retry cannot affect the results.
+ * No new attempt starts once `signal` is aborted.
  */
-export async function openControlPage(browser, attempts = 3) {
+export async function openControlPage(browser, signal, attempts = 3) {
   for (let attempt = 1; ; attempt += 1) {
+    signal?.throwIfAborted();
     const page = await browser.newPage();
     try {
       await page.goto('https://127.0.0.1:8443/');
@@ -115,20 +117,20 @@ async function measureInChromium({ protocol, count, dir, signal }) {
     handleSIGTERM: false,
   });
   const limit = AbortSignal.any([signal, AbortSignal.timeout(PAGE_TIMEOUT_MS)]);
+  const stopped = new Promise((_, reject) => {
+    const stop = () => reject(new Error(signal.aborted ? 'cancelled' : 'page_timeout'));
+    if (limit.aborted) stop();
+    else limit.addEventListener('abort', stop, { once: true });
+  });
+  // Closing the browser rejects work that is still pending after a stop; the race already handles that.
+  const orStopped = (work) => Promise.race([stopped, work]);
   try {
-    const page = await openControlPage(browser);
-    await page.evaluate(`globalThis.runSchedule = ${runSchedule.toString()}`);
+    const page = await orStopped(openControlPage(browser, limit));
+    await orStopped(page.evaluate(`globalThis.runSchedule = ${runSchedule.toString()}`));
 
     writeFileSync(networkFile, `=== BEFORE ===\n${netem('status')}`);
-    const stopped = new Promise((_, reject) => {
-      const stop = () => reject(new Error(signal.aborted ? 'cancelled' : 'page_timeout'));
-      if (limit.aborted) stop();
-      else limit.addEventListener('abort', stop, { once: true });
-    });
     try {
-      const work = page.evaluate(measureInPage, { protocol, count, certHash });
-      work.catch(() => {}); // Closing the browser rejects it after a timeout.
-      return await Promise.race([work, stopped]);
+      return await orStopped(page.evaluate(measureInPage, { protocol, count, certHash }));
     } finally {
       writeFileSync(networkFile, `=== AFTER ===\n${netem('status')}`, { flag: 'a' });
     }
