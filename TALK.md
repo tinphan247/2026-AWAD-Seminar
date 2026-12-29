@@ -1,7 +1,7 @@
 # Talk Recording · Seminar D3
 
 - **Video link (≤ 8 phút, công khai theo link):** `[TODO — dán link YouTube unlisted hoặc Google Drive đã kiểm tra mở bằng cửa sổ ẩn danh]`
-- **Slides:** `slides.pdf`
+- **Slides:** `slides.pdf` (nguồn chỉnh sửa Canva của nhóm: https://canva.link/12ci0dcvd87jjlz)
 - **Tổng thời lượng thực tế:** `[TODO — ví dụ 07:20]`
 
 ## Mốc thời gian trình bày
