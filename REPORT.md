@@ -38,7 +38,7 @@ Tình huống đặt ra là ứng dụng gửi cập nhật trạng thái độc
 | **Lỡ deadline (muộn + chưa nhận)** | **15,55** [11,80; 21,50] | **3,75** [2,60; 4,20] | **−11,65** [−17,30; −8,50] | điểm % (pp) |
 | **Thời gian mở kết nối (setup)** | **306,50** [305,80; 313,20] | **207,60** [207,00; 417,30] | **−98,55** [−101,00; +104,10] | ms |
 
-- **Kiểm tra độc lập:** A đối chiếu tính tay cặp 1 từ timestamp gốc (`docs/tin-log-audit.md`) khớp `runs.csv` và `summary.json` tới `< 1e-8 ms`. C chạy lại `node analyzer/cli.mjs results/2026-12-28T162841Z-main-01 --strict --no-write` cho kết quả trùng khớp 100% (`EXIT=0`). `[TODO — C cập nhật kết quả chạy lại từ clone sạch khi Docker sẵn sàng]`
+- **Kiểm tra độc lập:** A đối chiếu tính tay cặp 1 từ timestamp gốc (`docs/tin-log-audit.md`) khớp `runs.csv` và `summary.json` tới `< 1e-8 ms`. C chạy lại `node analyzer/cli.mjs results/2026-12-28T162841Z-main-01 --strict --no-write` cho kết quả trùng khớp 100% (`EXIT=0`). C cũng đã **clone sạch** repo sang thư mục mới và chạy `docker compose run --build --rm measure` (tổng ~11 phút gồm tải/build image, `EXIT=0`, `6/6` cặp hợp lệ): đạt **Δ p95 = −103,48 [−110,53; −95,73] ms**, **Δ đến muộn = −9,35 [−15,10; −7,50] điểm %**, **Δ setup = −100,15 [−100,60; −99,60] ms** — nằm gọn trong khoảng dao động của phiên báo cáo.
 
 ## 4. Đánh đổi và Khuyến nghị
 
