@@ -315,6 +315,35 @@ test('regression [P2]: corrupt manifest.json in unused old batch emits WARN when
   }
 });
 
+test('regression: REPORT.md citing both reported main batch and stopped old batch treats stopped batch as WARN', () => {
+  const dir = createValidSubmissionDir();
+  try {
+    const stoppedBatch = join(dir, 'results', '2026-12-28-stopped');
+    mkdirSync(stoppedBatch, { recursive: true });
+    writeFileSync(join(stoppedBatch, 'manifest.json'), JSON.stringify({ batch_id: '2026-12-28-stopped', kind: 'main' }));
+    writeFileSync(join(stoppedBatch, 'runs.csv'), 'batch_id,pair\n');
+    writeFileSync(
+      join(stoppedBatch, 'summary.json'),
+      JSON.stringify({ valid_paired_p95_count: 4, measurement_error_runs: 1 }),
+    );
+    writeFileSync(
+      join(dir, 'REPORT.md'),
+      [
+        EXPECTED_REPO_URL,
+        '',
+        '- **Phiên đo chính (6 cặp):** `results/2026-12-26-main/`',
+        '- **Loạt bị dừng trước đó:** `results/2026-12-28-stopped/` giữ nguyên log để truy vết.',
+      ].join('\n'),
+    );
+
+    const report = checkSubmission(dir);
+    assert.equal(report.ok, true, JSON.stringify(report.results.filter((r) => r.level === 'FAIL')));
+    assert.ok(report.results.some((r) => r.level === 'WARN' && r.title.includes('2026-12-28-stopped')));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('ZIP filename mismatch or invalid pattern fails', () => {
   const dir = createValidSubmissionDir();
   try {

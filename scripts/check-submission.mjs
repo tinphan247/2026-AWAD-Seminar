@@ -103,10 +103,26 @@ export function hasRealAiLogChangedEntry(aiLogText) {
   return false;
 }
 
-function extractReportedMainBatches(reportText) {
+export function extractReportedMainBatches(reportText) {
   if (!reportText) return [];
-  const matches = [...reportText.matchAll(/results\/([A-Za-z0-9._-]+)/g)].map((m) => m[1]);
-  return [...new Set(matches.filter((name) => name !== 'batch-id' && !name.startsWith('server-pilot-')))];
+  const lines = reportText.split(/\r?\n/);
+  const declared = [];
+  const fallback = [];
+
+  for (const line of lines) {
+    const matches = [...line.matchAll(/results\/([A-Za-z0-9._-]+)/g)]
+      .map((m) => m[1])
+      .filter((name) => name !== 'batch-id' && !name.startsWith('server-pilot-'));
+    if (matches.length === 0) continue;
+
+    if (/(phiên\s*đo\s*chính|phiên\s*báo\s*cáo|reported\s*batch|summary\.json)/i.test(line)) {
+      declared.push(...matches);
+    } else if (!/(bị\s*dừng|phiên\s*cũ|truy\s*vết|pilot|lỗi)/i.test(line)) {
+      fallback.push(...matches);
+    }
+  }
+
+  return [...new Set(declared.length > 0 ? declared : fallback)];
 }
 
 function verifyBatchRawLogs(batchDir, manifest) {
