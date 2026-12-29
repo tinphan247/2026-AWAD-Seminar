@@ -56,6 +56,6 @@ Tình huống đặt ra là ứng dụng gửi cập nhật trạng thái độc
 
 ## 6. Tài liệu tham khảo
 
-- WHATWG WebSockets Standard — https://websockets.spec.whatwg.org/ (đọc 18/12/2026) · W3C WebTransport — https://www.w3.org/TR/webtransport/ (đọc 18/12/2026) · W3C High Resolution Time L3 — https://www.w3.org/TR/hr-time-3/ (đọc 17/12/2026)
-- Linux `iproute2` `tc-netem(8)` — https://man7.org/linux/man-pages/man8/tc-netem.8.html (đọc 18/12/2026) · Go `time` — https://pkg.go.dev/time (đọc 17/12/2026)
-- `coder/websocket v1.8.14` — https://pkg.go.dev/github.com/coder/websocket@v1.8.14 (đọc 18/12/2026) · `quic-go v0.53.0` — https://github.com/quic-go/quic-go/blob/v0.53.0/interface.go (đọc 18/12/2026) · `webtransport-go v0.9.0` — https://github.com/quic-go/webtransport-go/blob/v0.9.0/server.go (đọc 18/12/2026) · Playwright `v1.54.2` — https://github.com/microsoft/playwright/releases/tag/v1.54.2 (đọc 18/12/2026)
+- [WHATWG WebSockets](https://websockets.spec.whatwg.org/) và [W3C WebTransport](https://www.w3.org/TR/webtransport/) (đọc 18/12/2026). [W3C High Resolution Time L3](https://www.w3.org/TR/hr-time-3/) (đọc 17/12/2026).
+- [`tc-netem(8)`](https://man7.org/linux/man-pages/man8/tc-netem.8.html) (đọc 18/12/2026). [Go `time`](https://pkg.go.dev/time) (đọc 17/12/2026). [Go 1.24.6](https://go.dev/doc/devel/release#go1.24.minor), [Node.js v22.18.0](https://nodejs.org/en/blog/release/v22.18.0) và [iproute2 6.1.0 trong kho phát hành Kernel.org](https://www.kernel.org/pub/linux/utils/net/iproute2/) (đọc 29/12/2026).
+- [`coder/websocket v1.8.14`](https://pkg.go.dev/github.com/coder/websocket@v1.8.14), [`quic-go v0.53.0`](https://github.com/quic-go/quic-go/blob/v0.53.0/interface.go) và [`webtransport-go v0.9.0`](https://github.com/quic-go/webtransport-go/blob/v0.9.0/server.go) (đọc 18/12/2026). [Playwright v1.54.2 kèm Chromium 139.0.7258.5](https://github.com/microsoft/playwright/releases/tag/v1.54.2) (đối chiếu phiên bản 29/12/2026).
