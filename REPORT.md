@@ -50,7 +50,8 @@ Tình huống đặt ra là ứng dụng gửi cập nhật trạng thái độc
 ## 4. Đánh đổi và Khuyến nghị (`[TODO — C điền sau khi có số liệu 6 cặp]`)
 
 - **Phát hiện chính:** `[TODO]` (mức thay đổi p95, tỷ lệ > 150 ms, tỷ lệ lỡ deadline và chi phí setup).
-- **Chi phí phải trả:** Thời gian setup, lưu lượng gói tin cao hơn khi mỗi thông điệp mở một stream riêng (pilot ghi nhận `3.000` vs `773` gói qua `netem`), yêu cầu cấu hình ngân sách stream phía server (`MaxIncomingUniStreams`), độ phức tạp hạ tầng UDP/HTTP/3 (tường lửa/proxy doanh nghiệp có thể chặn UDP) và mức hỗ trợ trình duyệt/reverse proxy.
+- **Thời gian mở kết nối (setup):** WT nhanh hơn ở 5/6 cặp (94,50–101,00 ms) nhưng chậm hơn 104,10 ms ở cặp 2. Median Δ = **−98,55 ms** [−101,00; +104,10], nên phép đo không cho thấy WT luôn mở kết nối chậm hơn hay luôn nhanh hơn.
+- **Chi phí phải trả:** Lưu lượng gói tin cao hơn khi mỗi thông điệp mở một stream riêng (pilot ghi nhận `3.000` vs `773` gói qua `netem`), yêu cầu cấu hình ngân sách stream phía server (`MaxIncomingUniStreams`), độ phức tạp hạ tầng UDP/HTTP/3 (tường lửa/proxy doanh nghiệp có thể chặn UDP) và mức hỗ trợ trình duyệt/reverse proxy.
 - **Khi nào nên dùng WebTransport:** `[TODO]`
 - **Khi nào nên giữ WebSocket (không dùng WebTransport):** `[TODO]`
 
