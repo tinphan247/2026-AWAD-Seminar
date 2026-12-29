@@ -9,7 +9,7 @@ Tín dùng bảng này để tính lại p95 của từng lượt và hiệu **W
 3. Tính `latency_ms = recv_ms − send_ms − offset`. Sắp độ trễ tăng dần, gọi số phần tử là `R`, lấy phần tử thứ `ceil(0,95 × R)` tính từ 1. Khi `R = 0`, p95 để trống. Lấy p95 của WT trừ p95 của WS trong cùng cặp, dùng giá trị gốc trước khi làm tròn.
 4. Đối chiếu với `runs.csv` và `summary.json` của đúng phiên và commit. Lưu mã phiên, số cặp, đường dẫn log, các mốc ở bước 1–3 và lý do nếu lệch. Tính lại khi đầu vào của báo cáo hoặc slide đổi.
 
-Trong pilot, mốc chốt lấy từ `send_ms` cuối cộng 5.000 ms. Hai mảng mẫu đồng hồ nằm ở `before.samples` và `after.samples`. Bộ chạy của nhóm sẽ dùng schema đo chính, với mốc chốt trong `run.json` và hai mảng `before` / `after` trong `clock.json`.
+Trong pilot, mốc chốt lấy từ `send_ms` cuối cộng 5.000 ms. Hai mảng mẫu đồng hồ nằm ở `before.samples` và `after.samples`. Loạt đo chính ghi mốc chốt trong `run.json` và hai mảng `before` / `after` trong `clock.json`.
 
 ## Phép tính mẫu từ pilot
 
@@ -22,8 +22,17 @@ Trong pilot, mốc chốt lấy từ `send_ms` cuối cộng 5.000 ms. Hai mản
 
 Mình tính lại trực tiếp từ timestamp, rồi kiểm tra bằng bộ phân tích của Tùng tại commit [`5369e5e`](https://github.com/tinphan247/2026-AWAD-Seminar/commit/5369e5e1f2ccf565a453d5b0fbb7f6030faf126b). Khi kiểm tra, hai mảng clock và hai snapshot mạng của pilot được chuyển sang dạng đầu vào của analyzer trong bộ nhớ. `server.jsonl` được đọc nguyên trạng. Hai cách tính p95 cho kết quả trùng đến sai số dưới `1e-8 ms`. Analyzer cũng đọc đúng chênh bộ đếm `Sent / dropped` là 773/15 với WS và 3.000/71 với WT.
 
-## Ghi kết quả loạt đo chính
+## Kết quả đối chiếu cặp 1 của loạt đo chính
 
 | Phiên và commit | Cặp | p95 WS tính lại | p95 WT tính lại | Δ tính lại | So với bảng của nhóm |
 |---|---|---|---|---|---|
-| Chờ log từ bộ chạy | — | — | — | — | — |
+| [2026-12-28T162841Z-main-01](../results/2026-12-28T162841Z-main-01/) · `966c6ba` | 1 (WS → WT) | 201,276101 ms | 104,089801 ms | −97,186300 ms | Khớp `runs.csv` và `summary.json` |
+
+Ghép được 1.000 ID gửi và nhận hợp lệ trước mốc chốt cho mỗi giao thức. WT có 1.000 stream ID riêng. Ở cả hai lượt, mẫu đồng hồ được chọn trước và sau đều có `r < 0,60 ms` và hai offset lệch dưới 0,02 ms. p95 là giá trị thứ 950 sau khi sắp xếp độ trễ.
+
+| Lượt | Offset trung bình (ms) | ID tại p95 | `send_ms` | `recv_ms` | Stream ID |
+|---|---:|---:|---:|---:|---:|
+| [WS](../results/2026-12-28T162841Z-main-01/pair-01/ws/) | 544,129231 | 382 | 4.336,400000 | 5.081,805332 | — |
+| [WT](../results/2026-12-28T162841Z-main-01/pair-01/wt/) | 580,027677 | 89 | 1.294,800000 | 1.978,917478 | 370 |
+
+Tính từ timestamp gốc trước khi làm tròn. Tại hạng 950, lấy `recv_ms − (send_ms + offset)` của từng ID, sau đó lấy p95 WT trừ p95 WS. Sai số so với kết quả lưu nhỏ hơn `1e-8 ms`. [Bảng từng lượt](../results/2026-12-28T162841Z-main-01/runs.csv) · [Bảng tổng hợp](../results/2026-12-28T162841Z-main-01/summary.json)
