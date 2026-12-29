@@ -1,38 +1,41 @@
 # Kiểm chứng tái lập từ fresh clone · C (`23120399`)
 
-Ghi lại lần chạy lại độc lập của C từ bản clone sạch `https://github.com/tinphan247/2026-AWAD-Seminar.git` theo đúng [`README.md`](../README.md) để đối chiếu với phiên đo chính [`results/2026-12-28T162841Z-main-01/`](../results/2026-12-28T162841Z-main-01/).
+Ghi lại lần chạy lại độc lập của C từ bản clone sạch trên commit `main` đã chốt để đối chiếu với phiên đo chính dùng trong báo cáo ([`results/2026-12-28T162841Z-main-01/`](../results/2026-12-28T162841Z-main-01/)). Toàn bộ log gốc của lần chạy lại được lưu riêng tại [`results/2026-12-29T075122Z-main-01/`](../results/2026-12-29T075122Z-main-01/).
 
-## Môi trường & lệnh chạy
+## Môi trường, commit và lệnh chạy
 
-- **Ngày chạy:** 29/12/2026 (bắt đầu `02:38:45Z`, tức 09:38 giờ VN) · **Commit `origin/main` tại thời điểm clone:** `1ad20c4` (sau khi merge PR #6, trước PR #4/#8). *(Lưu ý: thư mục tạm `_fresh_clone_d3_verify` đã được dọn sau khi ghi lại bảng kết quả terminal, nên không lưu kèm `manifest.json`/log gốc của phiên chạy lại này trong repo.)*
-- **Máy chạy:** Windows host + Docker Desktop `29.9.2` (Linux container, 12 CPUs cấp cho Docker)
-- **Lệnh thực hiện:**
+- **Mã phiên chạy lại:** [`results/2026-12-29T075122Z-main-01/`](../results/2026-12-29T075122Z-main-01/)
+- **Thời điểm tạo (`created_at`):** `2026-12-29T07:51:23.038Z` ([`manifest.json`](../results/2026-12-29T075122Z-main-01/manifest.json))
+- **Commit `main` đầy đủ (`git_commit`):** `8b82f3e17d4a97190714393662e235a55e7c8bb1` (`git_dirty: false`)
+- **Máy chạy:** AMD Ryzen 5 5600H with Radeon Graphics (12 CPU logic, 7,5 GiB RAM cấp cho Docker), Ubuntu 24.04.2 LTS trên WSL2 (`6.18.64.2-microsoft-standard-WSL2`), Docker Desktop `29.9.2`.
+- **Lệnh thực hiện từ clone sạch:**
   ```sh
-  git clone https://github.com/tinphan247/2026-AWAD-Seminar.git _fresh_clone_d3_verify
-  cd _fresh_clone_d3_verify
+  git clone https://github.com/tinphan247/2026-AWAD-Seminar.git _fresh_clone_d3_repro
+  cd _fresh_clone_d3_repro
   docker compose run --build --rm measure
   ```
-- **Mã phiên sinh ra cục bộ:** `2026-12-29T023845Z-main-01` · **Thời gian tổng:** `11m22s` (gồm tải image lần đầu và build) · **Mã thoát:** `0` (`6/6` cặp hợp lệ, setup `WS 6/6`, `WT 6/6`).
-- **Kiểm tra delay trước loạt (0% loss, +100 ms):** WS tăng `+100,04 ms`, WT tăng `+99,92 ms` (đạt chuẩn 90–110 ms).
+- **Kết quả chạy:** Tổng thời gian `4m03s` (image từ cache), mã thoát `0`, `6/6` cặp hợp lệ (`Setup success: WS 6/6, WT 6/6`).
+- **Kiểm tra delay trước loạt ([`checks/summary.json`](../results/2026-12-29T075122Z-main-01/checks/summary.json)):** WS tăng `+99,94 ms` (`0,36 → 100,31 ms`), WT tăng `+100,05 ms` (`1,34 → 101,39 ms`), cả hai `passed: true`.
+- **File bằng chứng:** [`manifest.json`](../results/2026-12-29T075122Z-main-01/manifest.json) · [`checks/summary.json`](../results/2026-12-29T075122Z-main-01/checks/summary.json) · [`runs.csv`](../results/2026-12-29T075122Z-main-01/runs.csv) · [`summary.json`](../results/2026-12-29T075122Z-main-01/summary.json) · log gốc `pair-01`..`pair-06`.
 
-## Bảng từng cặp (`2026-12-29T023845Z-main-01`)
+## Bảng từng cặp (`2026-12-29T075122Z-main-01`)
 
 | Pair | Order | WS p95 (ms) | WT p95 (ms) | Δ p95 (ms) | WS late (%) | WT late (%) | Δ late (pp) | WS miss (%) | WT miss (%) | Δ setup (ms) |
 |---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 | `ws→wt` | 199,31 | 103,59 | −95,73 | 11,80 | 4,30 | −7,50 | 11,80 | 4,30 | −100,30 |
-| 2 | `wt→ws` | 213,52 | 102,99 | −110,53 | 14,70 | 4,30 | −10,40 | 14,70 | 4,30 | −100,60 |
-| 3 | `ws→wt` | 210,94 | 102,29 | −108,65 | 18,50 | 3,40 | −15,10 | 18,50 | 3,40 | −100,10 |
-| 4 | `wt→ws` | 200,38 | 102,06 | −98,31 | 11,70 | 3,40 | −8,30 | 11,70 | 3,40 | −99,90 |
-| 5 | `ws→wt` | 211,59 | 102,64 | −108,95 | 17,70 | 4,20 | −13,50 | 17,70 | 4,20 | −99,60 |
-| 6 | `wt→ws` | 200,39 | 102,12 | −98,27 | 11,70 | 3,50 | −8,20 | 11,70 | 3,50 | −100,20 |
+| 1 | `ws→wt` | 210,97 | 110,72 | −100,25 | 17,70 | 4,40 | −13,30 | 17,70 | 4,40 | −100,30 |
+| 2 | `wt→ws` | 199,80 | 103,55 | −96,24 | 11,10 | 4,50 | −6,60 | 11,10 | 4,50 | −100,40 |
+| 3 | `ws→wt` | 200,22 | 103,54 | −96,68 | 12,50 | 3,90 | −8,60 | 12,50 | 3,90 | −100,20 |
+| 4 | `wt→ws` | 204,03 | 107,43 | −96,60 | 17,10 | 4,10 | −13,00 | 17,10 | 4,10 | −560,50 |
+| 5 | `ws→wt` | 181,00 | 104,69 | −76,31 | 8,30 | 4,90 | −3,40 | 8,30 | 4,90 | −424,90 |
+| 6 | `wt→ws` | 201,61 | 104,96 | −96,65 | 15,70 | 4,50 | −11,20 | 15,70 | 4,50 | −401,50 |
 
-## Đối chiếu với phiên báo cáo (`2026-12-28T162841Z-main-01`)
+## Đối chiếu với phiên báo cáo chính (`2026-12-28T162841Z-main-01`)
 
-| Chỉ số (Δ = WT − WS) | Phiên báo cáo (`2026-12-28T162841Z-main-01`) | Chạy lại fresh clone (`2026-12-29T023845Z-main-01`) | So sánh |
+| Chỉ số (Δ = WT − WS) | Phiên báo cáo (`2026-12-28T162841Z-main-01`) | Chạy lại fresh clone (`2026-12-29T075122Z-main-01`) | So sánh |
 |---|---|---|---|
-| **Δ p95 (ms)** | −102,33 [−115,23; −96,08] | **−103,48 [−110,53; −95,73]** | Median nằm trong khoảng gốc; đầu mút max −95,73 ms vượt nhẹ −96,08 ms (+0,35 ms) |
-| **Δ đến muộn > 150 ms (pp)** | −11,65 [−17,30; −8,50] | **−9,35 [−15,10; −7,50]** | Median nằm trong khoảng gốc; đầu mút max −7,50 pp vượt nhẹ −8,50 pp (+1,00 pp) |
+| **Δ p95 (ms)** | −102,33 [−115,23; −96,08] | **−96,63 [−100,25; −76,31]** | Median nằm trong khoảng gốc; đầu mút max −76,31 ms (cặp 5) vượt ngoài −96,08 ms |
+| **Δ đến muộn > 150 ms (pp)** | −11,65 [−17,30; −8,50] | **−9,90 [−13,30; −3,40]** | Median nằm trong khoảng gốc; đầu mút max −3,40 pp (cặp 5) vượt ngoài −8,50 pp |
 | **Chưa nhận (%)** | 0,00 [0,00; 0,00] | **0,00 [0,00; 0,00]** | Trùng khớp tuyệt đối |
-| **Δ setup (ms)** | −98,55 [−101,00; +104,10] | **−100,15 [−100,60; −99,60]** | Nằm gọn trong khoảng gốc (không gặp spike handshake ở lần chạy lại) |
+| **Δ setup (ms)** | −98,55 [−101,00; +104,10] | **−250,95 [−560,50; −100,20]** | Cả 6/6 cặp WT mở nhanh hơn WS; cặp 4–6 WS setup tăng lên 629–765 ms (phù hợp giả thuyết mất gói lúc bắt tay TCP) |
 
-*Lưu ý: Lần chạy lại dùng riêng cho kiểm chứng tái lập trên máy thứ hai; số liệu công bố chính thức vẫn giữ cố định từ phiên [`results/2026-12-28T162841Z-main-01/`](../results/2026-12-28T162841Z-main-01/).*
+*Hai phiên được lưu tách biệt: mọi con số công bố chính thức trong `REPORT.md` và `slides.pdf` lấy cố định từ [`results/2026-12-28T162841Z-main-01/`](../results/2026-12-28T162841Z-main-01/).*

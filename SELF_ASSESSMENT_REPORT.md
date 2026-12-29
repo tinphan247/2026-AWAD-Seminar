@@ -7,7 +7,7 @@
 | # | Tiêu chí | Tối đa | Tự chấm | Bằng chứng (file, mục, log, mốc thời gian) |
 |---|---|---:|---:|---|
 | 1 | The question and the baseline | 15 | TBD | `REPORT.md` mục 1–2 (câu hỏi D3 nguyên văn, bảng WS vs WT, danh sách điều kiện giữ cố định và `SPEC.md`). |
-| 2 | The measurement re-runs | 30 | TBD | `README.md` (`docker compose run --build --rm measure`), mã nguồn `runner/` + `server/` + `analyzer/`, log gốc 6 cặp tại `results/2026-12-28T162841Z-main-01/` (`runs.csv`, `summary.json`, `pair-01`..`pair-06`), đối chiếu tay cặp 1 của A (`docs/tin-log-audit.md`), kiểm tra `analyzer/cli.mjs --strict`, và chạy lại từ fresh clone của C đạt Δ p95 = −103,48 ms (`EXIT=0`). |
+| 2 | The measurement re-runs | 30 | TBD | `README.md` (`docker compose run --build --rm measure`), mã nguồn `runner/` + `server/` + `analyzer/`, log gốc 6 cặp tại `results/2026-12-28T162841Z-main-01/` (`runs.csv`, `summary.json`, `pair-01`..`pair-06`), đối chiếu tay cặp 1 của A (`docs/tin-log-audit.md`), kiểm tra `analyzer/cli.mjs --strict`, và chạy lại từ fresh clone của C lưu đầy đủ log gốc tại `results/2026-12-29T075122Z-main-01/` (`docs/tung-repro-audit.md`, `EXIT=0`). |
 | 3 | Findings and recommendation | 20 | TBD | `REPORT.md` mục 3–5 (bảng median + `[min, max]` của WS, WT và `Δ = WT − WS`; phân tích chi phí 3,9× gói tin & spike setup 417,30 ms; khi nào giữ WS; giới hạn loopback). |
 | 4 | The talk | 15 | TBD | `[TODO]` Trỏ tới link video trong `TALK.md`, `slides.pdf`, và mốc thời gian thật cho phần của A, B, C (tổng ≤ 8 phút). |
 | 5 | Sources and facts | 10 | TBD | `REPORT.md` mục 6 (9 nguồn chính thức kèm ngày đọc `17–18/12/2026` khớp đúng phiên bản trong `results/2026-12-28T162841Z-main-01/manifest.json`). |

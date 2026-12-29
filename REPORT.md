@@ -28,7 +28,8 @@ Tình huống đặt ra là ứng dụng gửi cập nhật trạng thái độc
 
 ## 3. Kết quả đo
 
-- **Kiểm tra hạ tầng & loạt bị dừng:** Khi chỉ bật 100 ms delay (0% loss), cả pilot [`results/server-pilot-UYd5b0/`](results/server-pilot-UYd5b0/) (tăng `+100,07 ms` WS, `+100,34 ms` WT) và kiểm tra trước loạt chính (`checks/summary.json`: tăng `+100,24 ms` WS, `+99,70 ms` WT) đều đạt chuẩn 90–110 ms; vòng đời `SIGTERM`/`O_EXCL`/`d3-netem off` hoạt động đúng. Loạt bị dừng trước đó ([`2026-12-28T162327Z-main-01`](results/2026-12-28T162327Z-main-01/)) dừng ở cặp 5 do Chromium rớt kết nối khởi động; nhóm sửa (`c384d58`) và đo lại toàn bộ (4 cặp đã xong có p95 WS `199–209 ms`, WT `105–106 ms`, không gộp vào bảng).
+- **Kiểm tra hạ tầng:** Khi chỉ bật 100 ms delay (0% loss), cả pilot [`results/server-pilot-UYd5b0/`](results/server-pilot-UYd5b0/) (`+100,07 ms` WS, `+100,34 ms` WT) và kiểm tra trước loạt chính (`checks/summary.json`: `+100,24 ms` WS, `+99,70 ms` WT) đều đạt chuẩn 90–110 ms; vòng đời `SIGTERM`/`O_EXCL`/`d3-netem off` hoạt động đúng.
+- **Loạt bị dừng trước đó ([`2026-12-28T162327Z-main-01`](results/2026-12-28T162327Z-main-01/)):** Dừng ở cặp 5 do Chromium rớt kết nối khởi động; nhóm sửa (`c384d58`) và đo lại toàn bộ (4 cặp đã xong có p95 WS `199–209 ms`, WT `105–106 ms`, không gộp vào bảng).
 - **Phiên đo chính (6 cặp):** [`results/2026-12-28T162841Z-main-01/`](results/2026-12-28T162841Z-main-01/), commit `966c6ba`, **6/6 cặp hợp lệ**, không có lỗi đo (`1.000/1.000` ID hợp lệ ở cả 12 lượt, `1.000` `stream_id` riêng mỗi lượt WT, `p95` trễ lịch gửi `< 1,5 ms`, lệch đồng hồ `< 0,2 ms`):
 
 | Chỉ số | WS · Median [min, max] | WT · Median [min, max] | Δ = WT − WS · Median [min, max] | Đơn vị Δ |
@@ -39,7 +40,7 @@ Tình huống đặt ra là ứng dụng gửi cập nhật trạng thái độc
 | **Lỡ deadline (muộn + chưa nhận)** | **15,55** [11,80; 21,50] | **3,75** [2,60; 4,20] | **−11,65** [−17,30; −8,50] | điểm % (pp) |
 | **Thời gian mở kết nối (setup)** | **306,50** [305,80; 313,20] | **207,60** [207,00; 417,30] | **−98,55** [−101,00; +104,10] | ms |
 
-- **Kiểm tra độc lập:** A đối chiếu tính tay cặp 1 từ timestamp gốc ([`docs/tin-log-audit.md`](docs/tin-log-audit.md)) khớp `runs.csv` và `summary.json` tới `< 1e-8 ms`. C chạy `node analyzer/cli.mjs results/2026-12-28T162841Z-main-01 --strict --no-write` khớp 100% (`EXIT=0`) và **clone sạch** chạy lại trên máy Windows/Docker Desktop 12 CPUs ([`docs/tung-repro-audit.md`](docs/tung-repro-audit.md), `EXIT=0`, `6/6` cặp hợp lệ): **các median chạy lại đều nằm trong khoảng báo cáo** (`Δ p95 = −103,48 ms`, `Δ đến muộn = −9,35 pp`, `Δ setup = −100,15 ms`), trong khi đầu mút max của `Δ p95` (`−95,73 ms` vs `−96,08 ms`) và `Δ đến muộn` (`−7,50 pp` vs `−8,50 pp`) nhích nhẹ ngoài khoảng gốc (ngẫu nhiên mất gói 2% và khác phần cứng là các yếu tố có thể góp phần; hai lần chạy chưa tách riêng nguyên nhân).
+- **Kiểm tra độc lập:** A đối chiếu tính tay cặp 1 từ timestamp gốc ([`docs/tin-log-audit.md`](docs/tin-log-audit.md)) khớp `runs.csv` và `summary.json` tới `< 1e-8 ms`. C chạy `node analyzer/cli.mjs results/2026-12-28T162841Z-main-01 --strict --no-write` khớp 100% (`EXIT=0`) và **clone sạch** commit `8b82f3e` chạy lại trên máy thứ hai (Ryzen 5 5600H, 12 CPUs; log gốc lưu riêng tại [`docs/tung-repro-audit.md`](docs/tung-repro-audit.md), phiên `2026-12-29T075122Z-main-01`, `EXIT=0`, `6/6` cặp): **median `Δ p95` (`−96,63 ms`) và `Δ đến muộn` (`−9,90 pp`) đều nằm trong khoảng báo cáo**, còn đầu mút max (`−76,31 ms`; `−3,40 pp`) và `Δ setup` (`−250,95 [−560,50; −100,20] ms`, do WS setup cặp 4–6 lên `629–765 ms`) mở rộng ngoài khoảng gốc (ngẫu nhiên mất gói 2% và khác phần cứng là các yếu tố có thể góp phần; hai lần chạy chưa tách riêng nguyên nhân).
 
 ## 4. Đánh đổi và Khuyến nghị
 
