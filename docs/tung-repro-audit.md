@@ -4,7 +4,7 @@ Ghi lại lần chạy lại độc lập của C từ bản clone sạch `https
 
 ## Môi trường & lệnh chạy
 
-- **Ngày chạy:** 29/12/2026 (bắt đầu `02:38:45Z`) · **Commit clone:** `4eda506` (sau khi merge PR #4 và PR #8 vào `main`)
+- **Ngày chạy:** 29/12/2026 (bắt đầu `02:38:45Z`, tức 09:38 giờ VN) · **Commit `origin/main` tại thời điểm clone:** `1ad20c4` (sau khi merge PR #6, trước PR #4/#8). *(Lưu ý: thư mục tạm `_fresh_clone_d3_verify` đã được dọn sau khi ghi lại bảng kết quả terminal, nên không lưu kèm `manifest.json`/log gốc của phiên chạy lại này trong repo.)*
 - **Máy chạy:** Windows host + Docker Desktop `29.9.2` (Linux container, 12 CPUs cấp cho Docker)
 - **Lệnh thực hiện:**
   ```sh
