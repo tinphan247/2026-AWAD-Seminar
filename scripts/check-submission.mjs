@@ -50,19 +50,13 @@ export function extractTalkVideoUrl(talkText) {
     }
   };
 
-  // Prefer lines explicitly mentioning video/talk/recording link
+  // Only accept URLs on lines explicitly declaring the video/recording link
   for (const line of lines) {
-    if (!/(video|link|talk|recording)/i.test(line)) continue;
+    if (!/(video\s*link|link\s*video|recording|bản\s*ghi)/i.test(line)) continue;
     const urls = line.match(/https?:\/\/[^\s)>\]]+/gi) ?? [];
     for (const raw of urls) {
       if (isValidVideoUrl(raw)) return raw;
     }
-  }
-
-  // Fallback: any non-repo HTTP(S) URL in TALK.md
-  const allUrls = active.match(/https?:\/\/[^\s)>\]]+/gi) ?? [];
-  for (const raw of allUrls) {
-    if (isValidVideoUrl(raw)) return raw;
   }
   return null;
 }
@@ -171,11 +165,12 @@ function verifyBatchRawLogs(batchDir, manifest) {
     return { ok: false, reason: `Không thể chạy lại analyzer từ log gốc: ${err.message}` };
   }
 
-  const csvLines = readFileSync(runsCsvPath, 'utf8').trim().split(/\r?\n/).filter(Boolean);
-  if (csvLines.length < 1 + recomputed.flatRuns.length) {
+  const diskCsvNorm = readFileSync(runsCsvPath, 'utf8').replace(/\r\n/g, '\n').trim();
+  const recCsvNorm = recomputed.runsCsv.replace(/\r\n/g, '\n').trim();
+  if (diskCsvNorm !== recCsvNorm) {
     return {
       ok: false,
-      reason: `runs.csv chỉ có ${csvLines.length} dòng (thiếu dữ liệu cho ${recomputed.flatRuns.length} lượt)`,
+      reason: 'runs.csv trên đĩa không khớp kết quả tính lại từ log gốc',
     };
   }
 
@@ -190,17 +185,39 @@ function verifyBatchRawLogs(batchDir, manifest) {
     };
   }
 
-  const diskDeltaP95 = diskSummary?.metrics?.p95_ms?.delta_wt_minus_ws?.median ?? null;
-  const recDeltaP95 = recSum?.metrics?.p95_ms?.delta_wt_minus_ws?.median ?? null;
-  if (
-    typeof diskDeltaP95 === 'number' &&
-    typeof recDeltaP95 === 'number' &&
-    Math.abs(diskDeltaP95 - recDeltaP95) > 1e-4
-  ) {
-    return {
-      ok: false,
-      reason: `summary.json lệch median Δ p95 so với log gốc (${diskDeltaP95} vs ${recDeltaP95})`,
-    };
+  const requiredMetrics = ['p95_ms', 'late_pct', 'missing_pct', 'missed_deadline_pct', 'setup_ms'];
+  const groups = ['ws', 'wt', 'delta_wt_minus_ws'];
+  const statsMatch = (diskStat, recStat) => {
+    if (!diskStat || typeof diskStat !== 'object') return false;
+    if (diskStat.count !== recStat.count) return false;
+    for (const field of ['median', 'min', 'max']) {
+      const rv = recStat[field];
+      const dv = diskStat[field];
+      if (rv === null) {
+        if (dv !== null) return false;
+      } else {
+        if (typeof dv !== 'number' || !Number.isFinite(dv) || Math.abs(dv - rv) > 1e-4) {
+          return false;
+        }
+      }
+    }
+    return true;
+  };
+
+  for (const mKey of requiredMetrics) {
+    const diskMetric = diskSummary?.metrics?.[mKey];
+    const recMetric = recSum?.metrics?.[mKey];
+    if (!diskMetric || typeof diskMetric !== 'object') {
+      return { ok: false, reason: `summary.json thiếu chỉ số metrics.${mKey}` };
+    }
+    for (const g of groups) {
+      if (!statsMatch(diskMetric[g], recMetric[g])) {
+        return {
+          ok: false,
+          reason: `summary.json thiếu hoặc lệch giá trị tại metrics.${mKey}.${g}`,
+        };
+      }
+    }
   }
 
   if (recSum.valid_paired_p95_count < 5 || recSum.measurement_error_runs > 0) {
@@ -383,6 +400,7 @@ export function checkSubmission(targetDir, { zipPath = null } = {}) {
   if (existsSync(resultsDir) && statSync(resultsDir).isDirectory()) {
     const subdirs = readdirSync(resultsDir, { withFileTypes: true }).filter((d) => d.isDirectory());
     const mainBatches = [];
+    const corruptManifests = new Set();
     for (const d of subdirs) {
       const mPath = join(resultsDir, d.name, 'manifest.json');
       if (!existsSync(mPath)) continue;
@@ -392,13 +410,13 @@ export function checkSubmission(targetDir, { zipPath = null } = {}) {
           mainBatches.push({ name: d.name, manifest });
         }
       } catch {
-        addResult(results, '3. Dữ liệu đo chính', 'FAIL', `manifest.json bị lỗi JSON tại results/${d.name}`);
+        corruptManifests.add(d.name);
       }
     }
 
     const reportedNames = extractReportedMainBatches(reportText);
 
-    if (mainBatches.length === 0) {
+    if (mainBatches.length === 0 && corruptManifests.size === 0) {
       addResult(
         results,
         '3. Dữ liệu đo chính',
@@ -406,10 +424,18 @@ export function checkSubmission(targetDir, { zipPath = null } = {}) {
         'Chưa có phiên đo chính (kind: "main") trong results/',
         'Chỉ tìm thấy pilot/khác hoặc thư mục trống; cần chạy loạt đo chính 6 cặp.',
       );
+    } else if (mainBatches.length === 0) {
+      for (const badName of corruptManifests) {
+        addResult(results, '3. Dữ liệu đo chính', 'FAIL', `manifest.json bị lỗi JSON tại results/${badName}`);
+      }
     } else if (reportedNames.length > 0) {
-      // Strictly validate the batch(es) cited in REPORT.md; older failed main runs stay WARN
+      // Strictly validate the batch(es) cited in REPORT.md; older failed/corrupt runs stay WARN
       const mainMap = new Map(mainBatches.map((b) => [b.name, b]));
       for (const targetName of reportedNames) {
+        if (corruptManifests.has(targetName)) {
+          addResult(results, '3. Dữ liệu đo chính', 'FAIL', `manifest.json bị lỗi JSON tại results/${targetName}`);
+          continue;
+        }
         const entry = mainMap.get(targetName);
         if (!entry) {
           addResult(
@@ -444,6 +470,16 @@ export function checkSubmission(targetDir, { zipPath = null } = {}) {
           );
         }
       }
+      for (const badName of corruptManifests) {
+        if (!reportedNames.includes(badName)) {
+          addResult(
+            results,
+            '3. Dữ liệu đo chính',
+            'WARN',
+            `Phiên cũ results/${badName} có manifest.json lỗi JSON (không được báo cáo trong REPORT.md)`,
+          );
+        }
+      }
     } else {
       // No specific batch cited in REPORT.md yet: require at least one fully valid main batch
       const validResults = [];
@@ -474,9 +510,20 @@ export function checkSubmission(targetDir, { zipPath = null } = {}) {
             `Phiên cũ results/${f.name} lưu để truy vết (${f.reason})`,
           );
         }
+        for (const badName of corruptManifests) {
+          addResult(
+            results,
+            '3. Dữ liệu đo chính',
+            'WARN',
+            `Phiên cũ results/${badName} có manifest.json lỗi JSON`,
+          );
+        }
       } else {
         for (const f of failedResults) {
           addResult(results, '3. Dữ liệu đo chính', 'FAIL', `Phiên results/${f.name} không đạt: ${f.reason}`);
+        }
+        for (const badName of corruptManifests) {
+          addResult(results, '3. Dữ liệu đo chính', 'FAIL', `manifest.json bị lỗi JSON tại results/${badName}`);
         }
       }
     }

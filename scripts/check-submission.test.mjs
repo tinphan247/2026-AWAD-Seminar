@@ -263,6 +263,58 @@ test('regression [P2]: AI-LOG.md with only guidance text mentioning Changed / Re
   }
 });
 
+test('regression [P1]: garbage runs.csv or summary.json missing metrics fields fails even with full raw logs', () => {
+  const dir = createValidSubmissionDir();
+  try {
+    const batchDir = join(dir, 'results', '2026-12-26-main');
+    // Case A: runs.csv replaced with garbage rows matching line count
+    const origCsv = 'batch_id,pair\n' + Array.from({ length: 12 }, () => 'not a measurement').join('\n') + '\n';
+    writeFileSync(join(batchDir, 'runs.csv'), origCsv);
+    const reportCsvFail = checkSubmission(dir);
+    assert.equal(reportCsvFail.ok, false);
+    assert.ok(reportCsvFail.results.some((r) => r.level === 'FAIL' && r.title.includes('runs.csv')));
+
+    // Case B: restore runs.csv, strip metrics from summary.json keeping only count fields
+    analyzeBatchDir(batchDir, { writeOutputs: true });
+    writeFileSync(
+      join(batchDir, 'summary.json'),
+      JSON.stringify({ valid_paired_p95_count: 6, measurement_error_runs: 0 }),
+    );
+    const reportSummaryFail = checkSubmission(dir);
+    assert.equal(reportSummaryFail.ok, false);
+    assert.ok(reportSummaryFail.results.some((r) => r.level === 'FAIL' && r.title.includes('summary.json')));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('regression [P2]: TALK.md with non-video setup docs URL fails video link check', () => {
+  assert.equal(extractTalkVideoUrl('# Talk\nSetup docs: https://nodejs.org/en/about\n'), null);
+  const dir = createValidSubmissionDir();
+  try {
+    writeFileSync(join(dir, 'TALK.md'), '# Talk\nSetup docs: https://nodejs.org/en/about\n');
+    const report = checkSubmission(dir);
+    assert.equal(report.ok, false);
+    assert.ok(report.results.some((r) => r.level === 'FAIL' && r.title.includes('TALK.md')));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('regression [P2]: corrupt manifest.json in unused old batch emits WARN when reported batch is valid', () => {
+  const dir = createValidSubmissionDir();
+  try {
+    const oldCorrupt = join(dir, 'results', 'old-failed');
+    mkdirSync(oldCorrupt, { recursive: true });
+    writeFileSync(join(oldCorrupt, 'manifest.json'), '{');
+    const report = checkSubmission(dir);
+    assert.equal(report.ok, true, JSON.stringify(report.results.filter((r) => r.level === 'FAIL')));
+    assert.ok(report.results.some((r) => r.level === 'WARN' && r.title.includes('old-failed')));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('ZIP filename mismatch or invalid pattern fails', () => {
   const dir = createValidSubmissionDir();
   try {
