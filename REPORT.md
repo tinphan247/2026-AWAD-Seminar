@@ -2,8 +2,7 @@ https://github.com/tinphan247/2026-AWAD-Seminar
 
 # WebTransport (HTTP/3) vs WebSocket (TCP) khi mạng mất gói
 
-**Seminar D3 · CSC13114 (CQ2023/3) · Nhóm `23120372 · 23120398 · 23120399`**  
-*(Bản đã tích hợp phần phương pháp & môi trường của A; chờ số liệu 6 cặp đo chính để hoàn thiện mục 3–4. Bản in giới hạn **tối đa 3 trang**.)*
+**Seminar D3 · CSC13114 (CQ2023/3) · Nhóm `23120372 · 23120398 · 23120399`**
 
 ## 1. Câu hỏi nghiên cứu
 
@@ -13,48 +12,45 @@ Tình huống đặt ra là ứng dụng gửi cập nhật trạng thái độc
 
 ## 2. Thiết lập, Baseline và Thay đổi
 
-- **Máy & môi trường chạy:** Máy pilot dùng Intel Core i5-1145G7 (4 nhân, 8 luồng, 16 GiB RAM danh định), Docker Desktop cấp 8 CPU logic và ~7,6 GiB RAM cho Linux, Engine `29.9.3`, Compose `5.7.1`, kernel `6.6.87.2-microsoft-standard-WSL2` *(cập nhật lại từ `results/<batch-id>/manifest.json` nếu loạt đo chính chạy trên máy khác)*.
-- **Phiên bản phần mềm đã khóa ([`Dockerfile`](Dockerfile), [`server/go.mod`](server/go.mod)):** Go `1.24.6` (`golang:1.24.6-bookworm` ghim digest SHA-256), `github.com/coder/websocket v1.8.14`, `github.com/quic-go/quic-go v0.53.0`, `github.com/quic-go/webtransport-go v0.9.0`, Playwright `1.54.2` (`mcr.microsoft.com/playwright:v1.54.2-noble` ghim digest), Chromium `139.0.7258.5`, Node.js `v22.18.0`, `iproute2 6.1.0`.
-- **Dữ liệu & lịch phát:** 1.000 buffer cố định 100 byte (4 byte ID `0..999` big-endian + 96 byte `(id + j) mod 256`), SHA-256 = `815c03e291fa34415703bcc73d9e2c790032e2887c6b43617c13ea4b6f58fecf`, phát theo lịch tuyệt đối mỗi 10 ms, chốt nhận sau 5.000 ms kể từ lần bắt đầu gửi cuối.
-- **Mạng giả lập ([`infra/netem`](infra/netem)):** Trên `lo` riêng của container, `prio` + `flower` lọc IPv4 theo **cổng đích `4443`** cho cả `tcp` và `udp` vào cùng nhánh `netem delay 100ms loss random 2%`. Chiều trả về và cổng điều khiển `8443` (trang client + `/clock-stream`) đi thẳng.
+- **Máy & môi trường đo chính ([`manifest.json`](results/2026-12-28T162841Z-main-01/manifest.json)):** Ubuntu 24.04.2 LTS trên Docker Desktop WSL2 (kernel `6.6.87.2-microsoft-standard-WSL2`), CPU AMD Ryzen 7 8845H (16 luồng logic), RAM 13,6 GiB, giới hạn container `cpu.max=max 100000; memory.max=max`. *(Pilot hạ tầng của A chạy trên Intel Core i5-1145G7, 8 luồng, 7,6 GiB RAM.)*
+- **Phiên bản phần mềm đã khóa ([`Dockerfile`](Dockerfile), [`server/go.mod`](server/go.mod)):** Go `1.24.6` (`golang:1.24.6-bookworm` ghim digest), `coder/websocket v1.8.14`, `quic-go v0.53.0`, `webtransport-go v0.9.0`, Playwright `1.54.2` (`mcr.microsoft.com/playwright:v1.54.2-noble` ghim digest), Chromium `139.0.7258.5`, Node.js `v22.18.0`, `iproute2 6.1.0`.
+- **Dữ liệu & mạng giả lập ([`infra/netem`](infra/netem)):** 1.000 buffer cố định 100 byte (4 byte ID big-endian + 96 byte `(id + j) mod 256`, SHA-256 = `815c03e291fa34415703bcc73d9e2c790032e2887c6b43617c13ea4b6f58fecf`), phát theo lịch tuyệt đối mỗi 10 ms, chốt nhận sau 5.000 ms. `tc` (`prio` + `flower` + `netem delay 100ms loss random 2%`) chỉ áp lên chiều Chromium → server cổng `4443` (TCP & UDP); chiều trả về và cổng `8443` (`/clock-stream`) đi thẳng.
 
 | Thành phần | WebSocket (WS · Baseline) | WebTransport (WT · Thay đổi) |
 |---|---|---|
-| Kết nối mỗi lượt | 1 kết nối WSS trên TCP (HTTP/1.1 Upgrade) | 1 phiên WebTransport qua HTTP/3 trên QUIC |
+| Kết nối mỗi lượt | 1 kết nối WSS / TCP (HTTP/1.1 Upgrade) | 1 phiên WebTransport qua HTTP/3 / QUIC |
 | Đơn vị gửi | 1 binary message / ID, tắt nén (`CompressionDisabled`) | 1 unidirectional stream mới / ID (`MaxIncomingUniStreams: 1024`) |
-| Mốc bắt đầu gửi | Ngay trước `socket.send(payload)` | Ngay trước `session.createUnidirectionalStream()` |
-| Mốc sẵn sàng | Sự kiện `open` | Promise `session.ready` hoàn tất |
+| Mốc bắt đầu / sẵn sàng | Ngay trước `send()` → sự kiện `open` | Ngay trước `createUnidirectionalStream()` → `session.ready` |
 
-- **Điều kiện giữ cố định:** Cùng máy, cùng container và binary server Go có hàm ghi `recv_ms` dùng chung (ghi ngay sau `io.ReadFull` đủ 100 byte, trước kiểm nội dung và trước khi chờ FIN), mỗi lượt khởi động tiến trình Chromium (profile sạch) và server riêng, chứng chỉ ECDSA cục bộ sinh mới (`/tmp/d3-tls`), TLS 1.3, cùng tải gửi, lịch phát, quy tắc `tc netem`, hiệu chỉnh đồng hồ trước/sau qua `/clock-stream` (`r ≤ 4 ms`, lệch 2 offset `≤ 2 ms`), chạy **6 cặp** luân phiên thứ tự (WS→WT ở cặp lẻ, WT→WS ở cặp chẵn).
-- **Lệnh tái lập:** `docker compose run --build --rm measure` (chi tiết từ fresh clone xem [`README.md`](README.md)).
+- **Điều kiện giữ cố định:** Cùng máy, cùng container và binary server Go (ghi `recv_ms` ngay sau `io.ReadFull` 100 byte), mỗi lượt mở Chromium headless (profile sạch) và tiến trình server riêng, chứng chỉ ECDSA cục bộ (`/tmp/d3-tls`), TLS 1.3, cùng 1.000 buffer và lịch phát, hiệu chỉnh đồng hồ trước/sau (`r ≤ 4 ms`, lệch 2 offset `≤ 2 ms`), chạy **6 cặp** luân phiên thứ tự (WS→WT ở cặp lẻ, WT→WS ở cặp chẵn).
+- **Lệnh tái lập:** `docker compose run --build --rm measure` (chi tiết xem [`README.md`](README.md)).
 
 ## 3. Kết quả đo
 
-- **Kiểm tra hạ tầng & mạng trước loạt chính ([`results/server-pilot-UYd5b0/`](results/server-pilot-UYd5b0/)):** Khi chỉ bật 100 ms delay (0% loss), median một chiều tăng **+100,07 ms** với WS (`0,60 → 100,68 ms`) và **+100,34 ms** với WT (`2,19 → 102,54 ms`), đạt ngưỡng 90–110 ms. Khi bật 2% loss (1.000 ID), cả hai đạt `1.000/1.000` ID hợp lệ với `1.000` `stream_id` riêng cho WT; bộ đếm `tc` xác nhận cả hai đi qua nhánh `netem` (`Sent/dropped`: `773/15` với WS, `3.000/71` với WT). Kiểm tra vòng đời ngày 21/12/2026 xác nhận `SIGTERM` flush log sạch, chống ghi đè `O_EXCL` và `d3-netem off` dọn sạch qdisc.
-- **Phiên đo chính (6 cặp):** `[TODO — điền batch-id results/<batch-id>/, commit chốt và số cặp hợp lệ n/6]`
+- **Kiểm tra trước loạt chính:** Pilot `server-pilot-UYd5b0` và kiểm tra trước loạt `2026-12-28T162841Z-main-01` đều xác nhận khi bật 100 ms delay (0% loss), độ trễ một chiều tăng `100,24 ms` (WS) và `99,70 ms` (WT), đạt chuẩn 90–110 ms. Ở cả 12 lượt đo chính, `p95` trễ lịch gửi `< 1,5 ms` và độ lệch đồng hồ `< 0,2 ms`. Loạt trước đó ([`2026-12-28T162327Z-main-01`](results/2026-12-28T162327Z-main-01/)) dừng ở cặp 5 do lỗi khởi động Chromium (đã sửa ở `c384d58` và giữ log lỗi tách riêng).
+- **Phiên đo chính (6 cặp):** [`results/2026-12-28T162841Z-main-01/`](results/2026-12-28T162841Z-main-01/) · Commit `966c6ba` · **6/6 cặp hợp lệ** (`1.000/1.000` ID hợp lệ ở cả 12 lượt, `1.000` `stream_id` riêng mỗi lượt WT):
 
 | Chỉ số | WS · Median [min, max] | WT · Median [min, max] | Δ = WT − WS · Median [min, max] | Đơn vị Δ |
 |---|---:|---:|---:|---|
-| **Độ trễ p95** | `[TODO]` | `[TODO]` | `[TODO]` | ms |
-| Đến muộn (> 150 ms) | `[TODO]` | `[TODO]` | `[TODO]` | điểm % (pp) |
-| Chưa nhận hợp lệ | `[TODO]` | `[TODO]` | `[TODO]` | điểm % (pp) |
-| **Lỡ deadline (muộn + chưa nhận)** | `[TODO]` | `[TODO]` | `[TODO]` | điểm % (pp) |
-| **Thời gian mở kết nối (setup)** | `[TODO]` | `[TODO]` | `[TODO]` | ms |
+| **Độ trễ p95** | **206,57** [200,24; 220,17] | **104,13** [103,98; 104,93] | **−102,33** [−115,23; −96,08] | ms |
+| Đến muộn (> 150 ms) | **15,55** [11,80; 21,50] | **3,75** [2,60; 4,20] | **−11,65** [−17,30; −8,50] | điểm % (pp) |
+| Chưa nhận hợp lệ | 0,00 [0,00; 0,00] | 0,00 [0,00; 0,00] | 0,00 [0,00; 0,00] | điểm % (pp) |
+| **Lỡ deadline (muộn + chưa nhận)** | **15,55** [11,80; 21,50] | **3,75** [2,60; 4,20] | **−11,65** [−17,30; −8,50] | điểm % (pp) |
+| **Thời gian mở kết nối (setup)** | **306,50** [305,80; 313,20] | **207,60** [207,00; 417,30] | **−98,55** [−101,00; +104,10] | ms |
 
-- **Kiểm tra độc lập & tính lại từ log:** `[TODO — C điền kết quả chạy lại độc lập từ fresh clone và A điền bảng đối chiếu tay trong docs/tin-log-audit.md]`
+- **Kiểm tra độc lập:** A đối chiếu tính tay cặp 1 từ timestamp gốc (`docs/tin-log-audit.md`) khớp `runs.csv` và `summary.json` tới `< 1e-8 ms`. C chạy lại `node analyzer/cli.mjs results/2026-12-28T162841Z-main-01 --strict --no-write` cho kết quả trùng khớp 100% (`EXIT=0`). `[TODO — C cập nhật kết quả chạy lại từ clone sạch khi Docker sẵn sàng]`
 
-## 4. Đánh đổi và Khuyến nghị (`[TODO — C điền sau khi có số liệu 6 cặp]`)
+## 4. Đánh đổi và Khuyến nghị
 
-- **Phát hiện chính:** `[TODO]` (mức thay đổi p95, tỷ lệ > 150 ms, tỷ lệ lỡ deadline và chi phí setup).
-- **Chi phí phải trả:** Thời gian setup, lưu lượng gói tin cao hơn khi mỗi thông điệp mở một stream riêng (pilot ghi nhận `3.000` vs `773` gói qua `netem`), yêu cầu cấu hình ngân sách stream phía server (`MaxIncomingUniStreams`), độ phức tạp hạ tầng UDP/HTTP/3 (tường lửa/proxy doanh nghiệp có thể chặn UDP) và mức hỗ trợ trình duyệt/reverse proxy.
-- **Khi nào nên dùng WebTransport:** `[TODO]`
-- **Khi nào nên giữ WebSocket (không dùng WebTransport):** `[TODO]`
+- **Phát hiện chính:** Khi mạng mất gói 2% và trễ 100 ms một chiều, việc tách mỗi thông điệp 100 byte lên một QUIC stream riêng giúp **giảm p95 độ trễ đi 102,33 ms** (từ 206,57 ms xuống 104,13 ms — loại bỏ hiệu ứng Head-of-Line blocking trên TCP) và **giảm tỷ lệ tin đến sau 150 ms đi 11,65 điểm %** (từ 15,55% xuống 3,75%). Về setup, WT mở kết nối **nhanh hơn 98,55 ms** ở trung vị (207,60 ms vs 306,50 ms nhờ ít round-trip hơn TCP + TLS 1.3), **nhưng ở cặp 2 tăng vọt lên 417,30 ms (`Δ = +104,10 ms`)** do gói handshake QUIC/UDP bị rơi bởi `netem` và phải chờ truyền lại.
+- **Chi phí phải trả:** (1) Lưu lượng gói tin qua `netem` tăng **gấp ~3,9 lần** (2.986–2.997 gói/lượt ở WT so với 672–832 gói/lượt ở WS, vì mỗi stream mở/đóng riêng không được TCP gộp khung); (2) phải chủ động cấu hình ngân sách stream server (`MaxIncomingUniStreams: 1024`); (3) hạ tầng UDP/HTTP/3 phức tạp hơn và dễ bị tường lửa/proxy doanh nghiệp chặn; (4) độ trễ setup có thể tăng đột biến nếu mất gói ngay lúc bắt tay.
+- **Khi nào nên dùng WebTransport:** Ứng dụng gửi trạng thái độc lập tần số cao (tracking vị trí, telemetry, game state) trên mạng di động/mất gói, nơi client chỉ cần bản mới nhất và phiên kết nối sống đủ lâu để chi phí setup không đáng kể.
+- **Khi nào nên giữ WebSocket:** Kết nối vòng đời ngắn nhạy với đuôi trễ setup, ứng dụng bắt buộc thứ tự tuần tự tuyệt đối giữa mọi thông điệp, mạng/proxy chặn UDP hoặc ưu tiên tối giản lưu lượng gói tin và vận hành.
 
 ## 5. Giới hạn phép đo
 
-- Đo trên một máy duy nhất qua `loopback` với `tc netem` một chiều (mất gói ngẫu nhiên độc lập 2%, không mô phỏng burst loss hay tắc nghẽn router thật; lập lịch OS và cơ chế gom gói trên loopback khác mạng WAN). Nhiễu tải nền của máy có thể làm lệch lịch gửi (như lượt lỗi `results/server-pilot-kVLuMV/` có p95 trễ lịch `86,8 ms`).
-- Chỉ kiểm tra 1 client Chromium với tải cố định 100 byte / 10 ms; chưa cô lập riêng tác động của QUIC, số stream hay thư viện Go/Chromium.
-- Không đo WebTransport datagrams (unreliable), SSE hay nhiều client đồng thời — thay đổi kích thước payload, tỷ lệ/kiểu mất gói, độ trễ hai chiều hoặc môi trường mạng thật đều có thể làm thay đổi kết quả.
+- Đo trên một máy duy nhất qua `loopback` với `tc netem` một chiều (mất gói ngẫu nhiên độc lập 2%, không mô phỏng burst loss hay tắc nghẽn router thật; lập lịch OS và cơ chế gom gói trên loopback khác mạng WAN). Các lượt chạy lần lượt trong cùng container nên Linux có thể giữ một số trạng thái TCP giữa các lượt WS.
+- Chỉ kiểm tra 1 client Chromium với tải cố định 100 byte / 10 ms; chưa cô lập riêng tác động của QUIC, số stream hay thư viện Go/Chromium; không đo WebTransport datagrams (unreliable), SSE hay nhiều client đồng thời — thay đổi kích thước tải, tỷ lệ mất gói hoặc mạng hai chiều đều có thể làm thay đổi kết quả.
 
 ## 6. Tài liệu tham khảo
 
