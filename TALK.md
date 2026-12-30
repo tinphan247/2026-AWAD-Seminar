@@ -1,12 +1,12 @@
 # Talk Recording · Seminar D3
 
-- **Video link (≤ 8 phút, công khai theo link):** `[TODO — dán link YouTube unlisted hoặc Google Drive đã kiểm tra mở bằng cửa sổ ẩn danh]`
+- **Video link:** [Bản ghi seminar D3 trên YouTube (không công khai)](https://youtu.be/07sIb6Zo4x4)
 - **Slides:** `slides.pdf` (nguồn chỉnh sửa Canva của nhóm: https://canva.link/12ci0dcvd87jjlz)
-- **Tổng thời lượng thực tế:** `[TODO — ví dụ 07:20]`
+- **Tổng thời lượng thực tế:** `10:56`.
 
 ## Mốc thời gian trình bày
 
-*(Cập nhật lại đúng mốc giây thực tế sau khi quay xong ngày 27–28/12/2026.)*
+*Các mốc dưới đây lấy từ kịch bản tập quay.*
 
 | Mốc thời gian | Thành viên | Nội dung |
 |---|---|---|
